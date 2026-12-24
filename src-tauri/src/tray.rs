@@ -1,4 +1,4 @@
-use crate::{about, settings, updates};
+use crate::{settings, settings_window, updates};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
@@ -7,6 +7,11 @@ use tauri::{AppHandle, Manager, Wry};
 struct UpdateOffer {
     menu: Menu<Wry>,
     item: MenuItem<Wry>,
+}
+
+struct Options {
+    autostart: CheckMenuItem<Wry>,
+    minimized: CheckMenuItem<Wry>,
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -20,27 +25,17 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     let item = MenuItem::with_id(app, "install-update", "", true, None::<&str>)?;
     app.manage(UpdateOffer { menu: menu.clone(), item });
+    app.manage(Options { autostart, minimized });
 
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("bundle has an icon"))
         .tooltip("RustyWapp")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(move |app, event| match event.id().as_ref() {
+        .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
-            // The checkmark is set back from the real state, in case the change failed.
-            "autostart" => {
-                if let Err(e) = settings::set_autostart(!settings::autostart()) {
-                    eprintln!("cannot change autostart: {e}");
-                }
-                let _ = autostart.set_checked(settings::autostart());
-            }
-            "minimized" => {
-                if let Err(e) = settings::set_start_minimized(app, !settings::start_minimized(app)) {
-                    eprintln!("cannot change start minimized: {e}");
-                }
-                let _ = minimized.set_checked(settings::start_minimized(app));
-            }
+            "autostart" => settings::toggle_autostart(app),
+            "minimized" => settings::toggle_start_minimized(app),
             "check-updates" => updates::check_now(app),
             "install-update" => updates::install(app),
             "quit" => app.exit(0),
@@ -60,6 +55,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Sets the checkmarks from the real state.
+pub fn refresh(app: &AppHandle) {
+    let options = app.state::<Options>();
+    let _ = options.autostart.set_checked(settings::autostart());
+    let _ = options.minimized.set_checked(settings::start_minimized(app));
+}
+
 pub fn offer_update(app: &AppHandle, version: &str) {
     let offer = app.state::<UpdateOffer>();
     let _ = offer.item.set_text(format!("Install update {version}"));
@@ -72,9 +74,9 @@ pub fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
-        // The main window is disabled while "About" is open.
-        if let Some(about) = app.get_webview_window(about::LABEL) {
-            let _ = about.set_focus();
+        // The main window is disabled while the settings are open.
+        if let Some(settings) = app.get_webview_window(settings_window::LABEL) {
+            let _ = settings.set_focus();
             return;
         }
         let _ = window.set_focus();

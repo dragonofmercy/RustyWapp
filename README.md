@@ -28,7 +28,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
 - **Downloads** - choose where to save each file.
 - **Reload button** - reload WhatsApp Web from the title bar when the page gets stuck.
-- **Light or dark** - follows Windows until you switch the theme from the title bar.
+- **Light or dark** - follows Windows until you switch the theme from the title bar or the settings.
 - **Links** - links to other sites open in your default browser.
 - **Updates** - when a new version is out, an arrow shows in the title bar: click it to download and install the update. Nothing is installed without your click. You can also use **Check for updates** in the tray menu.
 - **Window placement** - the window reopens with the size and position you left it.
@@ -36,7 +36,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 ## Usage
 
 1. Start RustyWapp and scan the QR code with WhatsApp on your phone (**Linked devices**).
-2. Right-click the tray icon to choose the startup options: **Start with Windows** and **Open minimized**.
+2. Open the settings from the title bar to choose the theme and the startup options: **Start with Windows** and **Open minimized**. The startup options are also in the tray menu.
 3. Close the window when you are done: RustyWapp keeps running in the tray. Use **Quit** in the tray menu to exit it.
 
 ## Where things are stored

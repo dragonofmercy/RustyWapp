@@ -1,3 +1,4 @@
+use crate::{settings_window, tray};
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use std::error::Error;
 use std::path::PathBuf;
@@ -19,7 +20,7 @@ pub fn autostart() -> bool {
     autolaunch().is_ok_and(|a| a.is_enabled().unwrap_or(false))
 }
 
-pub fn set_autostart(on: bool) -> Result<()> {
+fn set_autostart(on: bool) -> Result<()> {
     let launch = autolaunch()?;
     Ok(if on { launch.enable() } else { launch.disable() }?)
 }
@@ -33,7 +34,7 @@ pub fn start_minimized(app: &AppHandle) -> bool {
     minimized_marker(app).is_ok_and(|p| p.exists())
 }
 
-pub fn set_start_minimized(app: &AppHandle, on: bool) -> Result<()> {
+fn set_start_minimized(app: &AppHandle, on: bool) -> Result<()> {
     let marker = minimized_marker(app)?;
     if on {
         std::fs::create_dir_all(marker.parent().ok_or("no config dir")?)?;
@@ -57,8 +58,42 @@ pub fn theme(app: &AppHandle) -> Option<Theme> {
     }
 }
 
-pub fn set_theme(app: &AppHandle, theme: Theme) -> Result<()> {
+/// Changes the theme of the whole app and remembers it. `None` follows Windows.
+/// Not of a single window: the webviews share one color scheme, a new one would bring back the one of Windows.
+pub fn set_theme(app: &AppHandle, theme: Option<Theme>) {
+    app.set_theme(theme);
+    if let Err(e) = save_theme(app, theme) {
+        eprintln!("cannot save the theme: {e}");
+    }
+}
+
+fn save_theme(app: &AppHandle, theme: Option<Theme>) -> Result<()> {
     let file = theme_file(app)?;
-    std::fs::create_dir_all(file.parent().ok_or("no config dir")?)?;
-    Ok(std::fs::write(file, theme.to_string())?)
+    if let Some(theme) = theme {
+        std::fs::create_dir_all(file.parent().ok_or("no config dir")?)?;
+        std::fs::write(file, theme.to_string())?;
+    } else if file.exists() {
+        std::fs::remove_file(file)?;
+    }
+    Ok(())
+}
+
+pub fn toggle_autostart(app: &AppHandle) {
+    if let Err(e) = set_autostart(!autostart()) {
+        eprintln!("cannot change autostart: {e}");
+    }
+    show_state(app);
+}
+
+pub fn toggle_start_minimized(app: &AppHandle) {
+    if let Err(e) = set_start_minimized(app, !start_minimized(app)) {
+        eprintln!("cannot change start minimized: {e}");
+    }
+    show_state(app);
+}
+
+/// Everywhere the options show, from their real state: the change may have failed.
+fn show_state(app: &AppHandle) {
+    tray::refresh(app);
+    settings_window::refresh(app);
 }

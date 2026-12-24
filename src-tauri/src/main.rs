@@ -1,11 +1,11 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod about;
 mod notify;
 mod overlay;
 mod placement;
 mod settings;
+mod settings_window;
 mod titlebar;
 mod tray;
 mod updates;
