@@ -2,7 +2,7 @@
 
 All notable changes to RustyWapp are listed here. The format follows [Keep a Changelog](https://keepachangelog.com) and versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-24
 
 - New title bar with buttons to reload WhatsApp Web and to switch between the light and dark themes
 - New updates show as an arrow in the title bar: one click downloads and installs them

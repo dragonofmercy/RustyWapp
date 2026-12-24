@@ -1,6 +1,6 @@
 [package]
 name = "rustywapp"
-version = "0.1.0"
+version = "1.0.0"
 description = "WhatsApp Web desktop wrapper"
 license = "MIT"
 edition = "2024"
