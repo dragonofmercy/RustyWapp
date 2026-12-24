@@ -4,11 +4,13 @@
 mod notify;
 mod overlay;
 mod settings;
+mod titlebar;
 mod tray;
 mod updates;
 
-use tauri::webview::NewWindowResponse;
-use tauri::{Manager, Url, WebviewWindowBuilder, WindowEvent};
+use tauri::webview::{NewWindowResponse, WebviewBuilder};
+use tauri::window::WindowBuilder;
+use tauri::{Manager, Url, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 /// Not VISIBLE: it would show the window when starting minimized.
@@ -33,18 +35,18 @@ fn main() {
             let handle = app.handle();
             tray::create(handle)?;
             // Built hidden even when minimized: the page must run to receive messages.
-            let window = WebviewWindowBuilder::from_config(handle, &app.config().app.windows[0])?
-                .on_new_window(|url, _| {
-                    if !is_external(&url) {
-                        return NewWindowResponse::Allow;
-                    }
-                    if let Err(e) = open::that_detached(url.as_str()) {
-                        eprintln!("cannot open link: {e}");
-                    }
-                    NewWindowResponse::Deny
-                })
-                .build()?;
-            notify::attach(&window)?;
+            let config = &app.config().app.windows[0];
+            let window = WindowBuilder::from_config(handle, config)?.build()?;
+            let whatsapp = WebviewBuilder::from_config(config).on_new_window(|url, _| {
+                if !is_external(&url) {
+                    return NewWindowResponse::Allow;
+                }
+                if let Err(e) = open::that_detached(url.as_str()) {
+                    eprintln!("cannot open link: {e}");
+                }
+                NewWindowResponse::Deny
+            });
+            notify::attach(&titlebar::build(&window, whatsapp)?)?;
             if !settings::start_minimized(handle) {
                 tray::show_window(handle);
             }
@@ -62,6 +64,7 @@ fn main() {
                     let _ = window.hide();
                 }
                 WindowEvent::Focused(false) => {}
+                WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => return titlebar::layout(window),
                 _ => return,
             }
             // The plugin only writes its file on exit, which a Windows shutdown skips.

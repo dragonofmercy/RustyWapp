@@ -1,0 +1,101 @@
+//! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
+
+use tauri::webview::{PageLoadEvent, WebviewBuilder};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, WebviewUrl, Window};
+
+pub const LABEL: &str = "titlebar";
+/// Logical pixels.
+const HEIGHT: f64 = 32.0;
+
+/// Puts the title bar and `whatsapp` in the undecorated `window`.
+pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Result<tauri::Webview> {
+    let app = window.app_handle().clone();
+    let bar = WebviewBuilder::new(LABEL, WebviewUrl::App("titlebar.html".into()))
+        .on_navigation(move |url| {
+            let action = url.path().trim_start_matches('/');
+            if !matches!(action, "reload" | "minimize" | "maximize" | "close") {
+                return true;
+            }
+            // On another thread: this is an event of a webview of the same window.
+            let (app, action) = (app.clone(), action.to_owned());
+            std::thread::spawn(move || {
+                if let Err(e) = run(&app, &action) {
+                    eprintln!("title bar: {action} failed: {e}");
+                }
+            });
+            false
+        })
+        .on_page_load(|webview, page| {
+            if page.event() == PageLoadEvent::Finished {
+                layout(&webview.window());
+            }
+        });
+    // Placeholder bounds: layout() sets the real ones.
+    let (origin, size) = (LogicalPosition::new(0.0, 0.0), LogicalSize::new(100.0, HEIGHT));
+    window.add_child(bar, origin, size)?;
+    let whatsapp = window.add_child(whatsapp, origin, size)?;
+    layout(window);
+    // Tauri only adds the resize borders of an undecorated window by itself when it has a single webview. This adds them, on top.
+    window.set_resizable(true)?;
+    Ok(whatsapp)
+}
+
+fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
+    let (Some(window), Some(whatsapp)) = (app.get_window("main"), app.get_webview("main")) else { return Ok(()) };
+    match action {
+        "reload" => whatsapp.reload()?,
+        "minimize" => return window.minimize(),
+        "maximize" if window.is_maximized()? => window.unmaximize()?,
+        "maximize" => window.maximize()?,
+        // Hides it: main.rs handles the event.
+        _ => return window.close(),
+    }
+    // The click gave the keyboard to the title bar.
+    whatsapp.set_focus()
+}
+
+/// Title bar at the top, WhatsApp below. To call each time the window changes size or scale.
+pub fn layout(window: &Window) {
+    if let Err(e) = try_layout(window) {
+        eprintln!("cannot lay out the window: {e}");
+    }
+}
+
+fn try_layout(window: &Window) -> tauri::Result<()> {
+    let size = window.inner_size()?;
+    let (Some(bar), Some(whatsapp)) = (window.get_webview(LABEL), window.get_webview("main")) else { return Ok(()) };
+    // Minimized.
+    if size.height == 0 {
+        return Ok(());
+    }
+    let (top, below) = split(size.height, window.scale_factor()?);
+    bar.set_bounds(rect(0, size.width, top))?;
+    whatsapp.set_bounds(rect(top, size.width, below))?;
+    bar.eval(format!("window.setMaximized?.({})", window.is_maximized()?))
+}
+
+fn rect(y: u32, width: u32, height: u32) -> Rect {
+    Rect {
+        position: PhysicalPosition::new(0, y as i32).into(),
+        size: PhysicalSize::new(width, height).into(),
+    }
+}
+
+/// Heights of the title bar and of what is below, in physical pixels: no gap and no overlap at any scale.
+fn split(height: u32, scale: f64) -> (u32, u32) {
+    let bar = ((HEIGHT * scale).round() as u32).min(height);
+    (bar, height - bar)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    #[test]
+    fn bar_and_page_fill_the_window() {
+        assert_eq!(split(800, 1.0), (32, 768));
+        assert_eq!(split(1001, 1.25), (40, 961));
+        assert_eq!(split(1001, 1.75), (56, 945));
+        assert_eq!(split(20, 1.0), (20, 0));
+    }
+}

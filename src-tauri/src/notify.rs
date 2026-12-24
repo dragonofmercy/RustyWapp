@@ -5,7 +5,7 @@ use crate::tray;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{DownloadStartingEventHandler, NotificationCloseRequestedEventHandler, NotificationReceivedEventHandler, SetPermissionStateCompletedHandler, StateChangedEventHandler, take_pwstr};
 use windows::Data::Xml::Dom::XmlDocument;
@@ -28,10 +28,10 @@ thread_local! {
     static NEXT_ID: Cell<u32> = const { Cell::new(0) };
 }
 
-pub fn attach(window: &WebviewWindow) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let app = window.app_handle().clone();
+pub fn attach(webview: &Webview) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let app = webview.app_handle().clone();
     register_aumid(&app)?;
-    window.with_webview(move |webview| {
+    webview.with_webview(move |webview| {
         if let Err(e) = unsafe { listen(app, &webview.controller()) } {
             eprintln!("cannot listen to web notifications: {e}");
         }
@@ -153,7 +153,7 @@ unsafe fn ask_destination(app: &AppHandle, args: ICoreWebView2DownloadStartingEv
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext]);
     }
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_window("main") {
         dialog = dialog.set_parent(&window);
     }
     let id = next_id();

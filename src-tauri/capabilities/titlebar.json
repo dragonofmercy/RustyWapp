@@ -1,0 +1,6 @@
+{
+  "identifier": "titlebar",
+  "description": "Dragging the window by the title bar. The WhatsApp webview gets nothing.",
+  "webviews": ["titlebar"],
+  "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]
+}

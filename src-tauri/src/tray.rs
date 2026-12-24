@@ -69,9 +69,13 @@ pub fn offer_update(app: &AppHandle, version: &str) {
 }
 
 pub fn show_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+    // Not the title bar: the user can type at once.
+    if let Some(whatsapp) = app.get_webview("main") {
+        let _ = whatsapp.set_focus();
     }
 }
