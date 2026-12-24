@@ -1,14 +1,27 @@
 //! Remembers where the main window was. tauri-plugin-window-state only follows windows with a single webview.
 
 use crate::settings::{self, Result};
-use tauri::{Manager, Window};
+use tauri::{LogicalSize, Manager, Window};
 use windows::Win32::Foundation::RECT;
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowPlacement, SW_HIDE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SetWindowPlacement, WINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED};
 
 /// Left, top, right and bottom when not maximized, then whether it is maximized.
 type Saved = (i32, i32, i32, i32, bool);
 
+/// Logical pixels.
+const MIN_SIZE: (f64, f64) = (1600.0, 900.0);
 const FILE: &str = "window-placement.json";
+
+/// At most the smallest screen: the window must fit in all of them, e.g. a laptop at 150% is only 1280 wide.
+/// To call before `restore`: it would undo the maximized state.
+pub fn set_min_size(window: &Window) -> tauri::Result<()> {
+    let screens = window.available_monitors()?.into_iter().map(|monitor| monitor.work_area().size.to_logical(monitor.scale_factor()));
+    window.set_min_size(Some(min_size(screens)))
+}
+
+fn min_size(screens: impl Iterator<Item = LogicalSize<f64>>) -> LogicalSize<f64> {
+    screens.fold(MIN_SIZE.into(), |min: LogicalSize<f64>, screen| LogicalSize::new(min.width.min(screen.width), min.height.min(screen.height)))
+}
 
 pub fn save(window: &Window) {
     if let Err(e) = try_save(window) {
@@ -67,7 +80,15 @@ fn parse(json: &str) -> Option<Saved> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{min_size, parse};
+    use tauri::LogicalSize;
+
+    #[test]
+    fn min_size_fits_every_screen() {
+        let size = |screens: &[(f64, f64)]| min_size(screens.iter().map(|&screen| screen.into()));
+        assert_eq!(size(&[(3840.0, 1552.0), (1920.0, 1152.0)]), LogicalSize::new(1600.0, 900.0));
+        assert_eq!(size(&[(3840.0, 1552.0), (1280.0, 680.0)]), LogicalSize::new(1280.0, 680.0));
+    }
 
     #[test]
     fn damaged_placement_is_ignored() {

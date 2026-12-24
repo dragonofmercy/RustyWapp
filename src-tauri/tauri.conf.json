@@ -5,7 +5,7 @@
   "build": { "frontendDist": "../dist", "devUrl": "http://localhost:5174", "beforeDevCommand": "npm run dev", "beforeBuildCommand": "npm run build" },
   "app": {
     "windows": [
-      { "label": "main", "create": false, "visible": false, "decorations": false, "url": "https://web.whatsapp.com/", "title": "RustyWapp", "width": 1200, "height": 800, "minWidth": 500, "minHeight": 500, "center": true, "dragDropEnabled": false }
+      { "label": "main", "create": false, "visible": false, "decorations": false, "url": "https://web.whatsapp.com/", "title": "RustyWapp", "width": 1600, "height": 900, "center": true, "preventOverflow": true, "dragDropEnabled": false }
     ]
   },
   "bundle": {

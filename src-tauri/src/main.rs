@@ -44,6 +44,7 @@ fn main() {
             // Built hidden even when minimized: the page must run to receive messages.
             let config = &app.config().app.windows[0];
             let window = WindowBuilder::from_config(handle, config)?.build()?;
+            placement::set_min_size(&window)?;
             placement::restore(&window);
             let whatsapp = WebviewBuilder::from_config(config)
                 .on_new_window(|url, _| {
