@@ -7,6 +7,7 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 - New title bar with buttons to reload WhatsApp Web and to switch between the light and dark themes
 - New updates show as an arrow in the title bar: one click downloads and installs them
 - Settings window, with the theme, the startup options and an About page
+- In English and in French: follows Windows, or choose the language in the settings
 - Option to quit RustyWapp when its window is closed, instead of keeping it in the tray
 
 ## [0.1.0] - 2026-12-24

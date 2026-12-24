@@ -1,4 +1,4 @@
-use crate::{settings_window, tray};
+use crate::{lang, settings_window, titlebar, tray};
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use std::error::Error;
 use std::path::PathBuf;
@@ -58,13 +58,28 @@ pub fn close_to_tray(app: &AppHandle) -> bool {
     !is_marked(app, QUIT_ON_CLOSE)
 }
 
-/// Holds "dark" or "light". Without it, the app follows Windows.
-fn theme_file(app: &AppHandle) -> Result<PathBuf> {
-    Ok(app.path().app_config_dir()?.join("theme"))
+/// Files with a chosen value. Without them, the app follows Windows.
+const THEME: &str = "theme";
+const LANGUAGE: &str = "language";
+
+fn choice(app: &AppHandle, name: &str) -> Option<String> {
+    let value = std::fs::read_to_string(marker(app, name).ok()?).ok()?;
+    Some(value.trim().to_owned())
+}
+
+fn save_choice(app: &AppHandle, name: &str, value: Option<&str>) -> Result<()> {
+    let file = marker(app, name)?;
+    if let Some(value) = value {
+        std::fs::create_dir_all(file.parent().ok_or("no config dir")?)?;
+        std::fs::write(file, value)?;
+    } else if file.exists() {
+        std::fs::remove_file(file)?;
+    }
+    Ok(())
 }
 
 pub fn theme(app: &AppHandle) -> Option<Theme> {
-    match std::fs::read_to_string(theme_file(app).ok()?).ok()?.trim() {
+    match choice(app, THEME)?.as_str() {
         "dark" => Some(Theme::Dark),
         "light" => Some(Theme::Light),
         _ => None,
@@ -75,20 +90,23 @@ pub fn theme(app: &AppHandle) -> Option<Theme> {
 /// Not of a single window: the webviews share one color scheme, a new one would bring back the one of Windows.
 pub fn set_theme(app: &AppHandle, theme: Option<Theme>) {
     app.set_theme(theme);
-    if let Err(e) = save_theme(app, theme) {
+    if let Err(e) = save_choice(app, THEME, theme.map(|theme| theme.to_string()).as_deref()) {
         eprintln!("cannot save the theme: {e}");
     }
 }
 
-fn save_theme(app: &AppHandle, theme: Option<Theme>) -> Result<()> {
-    let file = theme_file(app)?;
-    if let Some(theme) = theme {
-        std::fs::create_dir_all(file.parent().ok_or("no config dir")?)?;
-        std::fs::write(file, theme.to_string())?;
-    } else if file.exists() {
-        std::fs::remove_file(file)?;
+pub fn language(app: &AppHandle) -> Option<String> {
+    choice(app, LANGUAGE).filter(|code| lang::exists(code))
+}
+
+/// `None` follows Windows.
+pub fn set_language(app: &AppHandle, code: Option<&str>) {
+    lang::select(code);
+    if let Err(e) = save_choice(app, LANGUAGE, code) {
+        eprintln!("cannot save the language: {e}");
     }
-    Ok(())
+    titlebar::translate(app);
+    show_state(app);
 }
 
 pub fn toggle_autostart(app: &AppHandle) {

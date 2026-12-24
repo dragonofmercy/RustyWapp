@@ -1,6 +1,6 @@
 //! Settings window, with the "About" page. Modal: the main window is disabled while it is open. Its page is local and has no access to the app: its controls are links caught here.
 
-use crate::settings;
+use crate::{lang, settings};
 use serde_json::json;
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, PhysicalPosition, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -17,7 +17,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let Some(main) = app.get_window("main") else { return Ok(()) };
     let handle = app.clone();
     let settings = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
-        .title("Settings - RustyWapp")
+        .title(title())
         .inner_size(720.0, 480.0)
         .resizable(false)
         .minimizable(false)
@@ -28,6 +28,10 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         // Shown once the page is there: no white flash.
         .visible(false)
         .on_navigation(move |url| {
+            if let Some(code) = url.path().strip_prefix("/language-") {
+                settings::set_language(&handle, lang::exists(code).then_some(code));
+                return false;
+            }
             match url.path() {
                 "/autostart" => settings::toggle_autostart(&handle),
                 "/minimized" => settings::toggle_start_minimized(&handle),
@@ -63,10 +67,16 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     settings.set_position(PhysicalPosition::new(center(origin.x, outer.width, size.width), center(origin.y, outer.height, size.height)))
 }
 
+fn title() -> String {
+    format!("{} - RustyWapp", lang::t("settings"))
+}
+
 /// Shows the current settings, if the window is open.
 pub fn refresh(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else { return };
+    let _ = window.set_title(&title());
     let state = json!({
+        "language": settings::language(app).unwrap_or("system".to_owned()),
         "theme": settings::theme(app).map_or("system".to_owned(), |theme| theme.to_string()),
         "autostart": settings::autostart(),
         // Not in debug builds: it would register the debug exe over the installed one.
@@ -76,7 +86,7 @@ pub fn refresh(app: &AppHandle) {
         "version": app.package_info().version.to_string(),
         "tauri": tauri::VERSION,
     });
-    if let Err(e) = window.eval(format!("render({state})")) {
+    if let Err(e) = window.eval(format!("{} render({state})", lang::script())) {
         eprintln!("cannot show the settings: {e}");
     }
 }

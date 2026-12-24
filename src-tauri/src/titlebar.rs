@@ -1,6 +1,6 @@
 //! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
 
-use crate::{settings, settings_window, updates};
+use crate::{lang, settings, settings_window, updates};
 use tauri::webview::{PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, Theme, WebviewUrl, Window};
 
@@ -29,6 +29,7 @@ pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Re
         .on_page_load(|webview, page| {
             if page.event() == PageLoadEvent::Finished {
                 layout(&webview.window());
+                translate(webview.app_handle());
                 show_update(webview.app_handle());
             }
         });
@@ -62,9 +63,16 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
     whatsapp.set_focus()
 }
 
+pub fn translate(app: &AppHandle) {
+    let Some(bar) = app.get_webview(LABEL) else { return };
+    if let Err(e) = bar.eval(lang::script()) {
+        eprintln!("cannot translate the title bar: {e}");
+    }
+}
+
 /// Shows the update button once an update is found.
 pub fn show_update(app: &AppHandle) {
-    let Some(bar) = app.get_webview(LABEL).filter(|_| updates::available(app)) else { return };
+    let Some(bar) = app.get_webview(LABEL).filter(|_| updates::available(app).is_some()) else { return };
     // Before the page is loaded, does nothing: the end of the load calls this again.
     if let Err(e) = bar.eval("window.showUpdate?.()") {
         eprintln!("cannot show the update button: {e}");

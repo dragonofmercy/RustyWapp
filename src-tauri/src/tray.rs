@@ -1,3 +1,4 @@
+use crate::lang::{t, t_with};
 use crate::{settings, settings_window, updates};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -9,23 +10,27 @@ struct UpdateOffer {
     item: MenuItem<Wry>,
 }
 
-struct Options {
+struct Items {
+    open: MenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
     minimized: CheckMenuItem<Wry>,
+    check: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "", true, None::<&str>)?;
     // Disabled in debug builds: it would register the debug exe over the installed one.
-    let autostart = CheckMenuItem::with_id(app, "autostart", "Start with Windows", !cfg!(debug_assertions), settings::autostart(), None::<&str>)?;
-    let minimized = CheckMenuItem::with_id(app, "minimized", "Open minimized", true, settings::start_minimized(app), None::<&str>)?;
-    let check = MenuItem::with_id(app, "check-updates", "Check for updates", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(app, "autostart", "", !cfg!(debug_assertions), false, None::<&str>)?;
+    let minimized = CheckMenuItem::with_id(app, "minimized", "", true, false, None::<&str>)?;
+    let check = MenuItem::with_id(app, "check-updates", "", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &autostart, &minimized, &check, &PredefinedMenuItem::separator(app)?, &quit])?;
 
     let item = MenuItem::with_id(app, "install-update", "", true, None::<&str>)?;
     app.manage(UpdateOffer { menu: menu.clone(), item });
-    app.manage(Options { autostart, minimized });
+    app.manage(Items { open, autostart, minimized, check, quit });
+    refresh(app);
 
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("bundle has an icon"))
@@ -55,18 +60,22 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Sets the checkmarks from the real state.
+/// Sets the texts, the checkmarks and the update offer from the real state.
 pub fn refresh(app: &AppHandle) {
-    let options = app.state::<Options>();
-    let _ = options.autostart.set_checked(settings::autostart());
-    let _ = options.minimized.set_checked(settings::start_minimized(app));
-}
-
-pub fn offer_update(app: &AppHandle, version: &str) {
-    let offer = app.state::<UpdateOffer>();
-    let _ = offer.item.set_text(format!("Install update {version}"));
-    if offer.menu.get("install-update").is_none() {
-        let _ = offer.menu.prepend(&offer.item);
+    let items = app.state::<Items>();
+    let _ = items.open.set_text(t("open"));
+    let _ = items.autostart.set_text(t("autostart"));
+    let _ = items.autostart.set_checked(settings::autostart());
+    let _ = items.minimized.set_text(t("minimized"));
+    let _ = items.minimized.set_checked(settings::start_minimized(app));
+    let _ = items.check.set_text(t("check_updates"));
+    let _ = items.quit.set_text(t("quit"));
+    if let Some(version) = updates::available(app) {
+        let offer = app.state::<UpdateOffer>();
+        let _ = offer.item.set_text(t_with("install_update", version));
+        if offer.menu.get("install-update").is_none() {
+            let _ = offer.menu.prepend(&offer.item);
+        }
     }
 }
 

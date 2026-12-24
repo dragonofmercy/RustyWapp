@@ -1,7 +1,7 @@
 //! Shows the page's web notifications as Windows toasts and reports clicks back to the page, which opens the conversation.
 //! Also asks where to save each download and reports the ones that fail: WebView2 shows nothing by itself.
 
-use crate::tray;
+use crate::{lang, tray};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
@@ -209,7 +209,7 @@ unsafe fn report_failure(aumid: &str, download: &ICoreWebView2DownloadOperation)
     }
     let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy();
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(toast_xml("Download failed", &name, false)))?;
+    doc.LoadXml(&HSTRING::from(toast_xml(lang::t("download_failed"), &name, false)))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(aumid))?.Show(&toast)
 }

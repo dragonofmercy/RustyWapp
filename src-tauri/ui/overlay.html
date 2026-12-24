@@ -22,7 +22,7 @@
   <span id="text" role="status"></span>
   <progress id="progress" max="100" hidden></progress>
   <!-- Rust catches these navigations (overlay.rs): the page needs no access to the app. -->
-  <div id="actions" hidden><a id="later" href="/close" draggable="false">Later</a><a id="install" href="/install" draggable="false">Install</a></div>
+  <div id="actions" hidden><a id="later" href="/close" draggable="false"></a><a id="install" href="/install" draggable="false"></a></div>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -30,6 +30,8 @@
   function render(state) {
     clearTimeout(timer);
     $("text").textContent = state.text;
+    $("later").textContent = state.later;
+    $("install").textContent = state.install;
     $("actions").hidden = !state.actions;
     $("progress").hidden = state.progress === null;
     if (state.progress !== null) $("progress").value = state.progress;

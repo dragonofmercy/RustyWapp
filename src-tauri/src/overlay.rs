@@ -1,5 +1,6 @@
 //! Small window above the clock for the updates. Its page is local and has no access to the app: its links are caught here.
 
+use crate::lang::{t, t_with};
 use crate::updates;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
@@ -18,11 +19,12 @@ pub enum Message<'a> {
 
 impl Message<'_> {
     fn state(&self) -> Value {
-        match self {
-            Message::Available(version) => json!({ "text": format!("RustyWapp {version} is available"), "progress": null, "actions": true, "closes": false }),
-            Message::Downloading(percent) => json!({ "text": format!("Downloading update... {percent}%"), "progress": percent, "actions": false, "closes": false }),
-            Message::Info(text) => json!({ "text": text, "progress": null, "actions": false, "closes": true }),
-        }
+        let (text, progress, actions, closes) = match self {
+            Message::Available(version) => (t_with("update_available", version), None, true, false),
+            Message::Downloading(percent) => (t_with("update_downloading", percent), Some(percent), false, false),
+            Message::Info(text) => (text.to_string(), None, false, true),
+        };
+        json!({ "text": text, "progress": progress, "actions": actions, "closes": closes, "later": t("later"), "install": t("install") })
     }
 }
 

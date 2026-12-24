@@ -1,6 +1,7 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod lang;
 mod notify;
 mod overlay;
 mod placement;
@@ -30,6 +31,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle();
+            lang::select(settings::language(handle).as_deref());
             tray::create(handle)?;
             handle.set_theme(settings::theme(handle));
             // Built hidden even when minimized: the page must run to receive messages.

@@ -1,5 +1,6 @@
 //! Updates from the GitHub releases. Nothing is installed without a click.
 
+use crate::lang::t;
 use crate::overlay::{self, Message};
 use crate::{notify, titlebar, tray};
 use std::sync::Mutex;
@@ -30,10 +31,11 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// Whether an update was found.
-pub fn available(app: &AppHandle) -> bool {
+/// Version of the update found, if any.
+pub fn available(app: &AppHandle) -> Option<String> {
     // The title bar can ask before start().
-    app.try_state::<Updates>().is_some_and(|updates| updates.available.lock().unwrap().is_some())
+    let updates = app.try_state::<Updates>()?;
+    updates.available.lock().unwrap().as_ref().map(|update| update.version.clone())
 }
 
 /// From the tray: always answers.
@@ -58,17 +60,17 @@ async fn check(app: &AppHandle, manual: bool) {
             let version = update.version.clone();
             eprintln!("update found: {version}");
             *updates.available.lock().unwrap() = Some(update);
-            tray::offer_update(app, &version);
+            tray::refresh(app);
             titlebar::show_update(app);
             if manual {
                 overlay::show(app, Message::Available(&version));
             }
         }
-        Ok(None) if manual => overlay::show(app, Message::Info("RustyWapp is up to date")),
+        Ok(None) if manual => overlay::show(app, Message::Info(t("up_to_date"))),
         Err(e) => {
             eprintln!("cannot check for updates: {e}");
             if manual {
-                overlay::show(app, Message::Info("Cannot check for updates"));
+                overlay::show(app, Message::Info(t("update_check_failed")));
             }
         }
         Ok(None) => {}
@@ -86,7 +88,7 @@ pub fn install(app: &AppHandle) {
     async_runtime::spawn(async move {
         if let Err(e) = download_and_install(&app, &update).await {
             eprintln!("cannot install the update: {e}");
-            overlay::show(&app, Message::Info("The update failed. Please try again."));
+            overlay::show(&app, Message::Info(t("update_failed")));
         }
         app.state::<Updates>().installing.store(false, Ordering::SeqCst);
     });
