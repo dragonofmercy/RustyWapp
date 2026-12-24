@@ -1,21 +1,77 @@
-# RustyWapp
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" alt="RustyWapp" width="96" height="96">
+</p>
 
-WhatsApp Web in its own Windows 10/11 window (Tauri 2 + WebView2). Unofficial, not affiliated with WhatsApp.
+<h1 align="center">RustyWapp</h1>
 
-- Native Windows notifications; clicking one opens the conversation.
-- Closing the window keeps the app in the system tray.
-- Tray menu: start with Windows, open minimized (in the tray), quit.
-- Links open in the default browser.
-- Each download asks where to save the file; a notification tells if it fails.
-- The window size and position are remembered.
+<p align="center">WhatsApp Web in its own lightweight window for Windows 10 and 11.</p>
 
-## Build
+<p align="center">
+  <a href="https://www.microsoft.com/windows"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D7" alt="Windows 10 and 11, x64"></a>
+  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License: MIT"></a>
+  <a href="https://github.com/dragonofmercy/RustyWapp/stargazers"><img src="https://img.shields.io/github/stars/dragonofmercy/RustyWapp?style=flat&color=eab308" alt="Stars"></a>
+  <a href="https://ko-fi.com/dragonofmercy"><img src="https://img.shields.io/badge/Donate-Ko--fi-ff5e5b?logo=kofi&logoColor=white" alt="Donate on Ko-fi"></a>
+</p>
 
-Needs Rust and `cargo install tauri-cli --version "^2"`.
+RustyWapp opens [WhatsApp Web](https://web.whatsapp.com/) outside your browser and stays in the notification area, so messages keep coming in after you close the window.
+
+RustyWapp is an unofficial app. It is not affiliated with, endorsed by or supported by WhatsApp or Meta.
+
+## Features
+
+- **Windows notifications** - new messages show as native notifications. Click one to open its conversation.
+- **Tray icon** - closing the window keeps RustyWapp running. Left-click the icon to open it, right-click for the menu.
+- **Start with Windows** (optional) - RustyWapp starts when you log on.
+- **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
+- **Downloads** - choose where to save each file.
+- **Links** - links to other sites open in your default browser.
+- **Window placement** - the window reopens with the size and position you left it.
+
+The tray menu is in French.
+
+## Usage
+
+1. Start RustyWapp and scan the QR code with WhatsApp on your phone (**Linked devices**).
+2. Right-click the tray icon to choose the startup options: **Lancer au démarrage de Windows** (start with Windows) and **Ouvrir en mode réduit** (open minimized).
+3. Close the window when you are done: RustyWapp keeps running in the tray. Use **Quitter** in the tray menu to exit it.
+
+## Where things are stored
+
+- WhatsApp Web session and cache: `%LOCALAPPDATA%\com.rustywapp.app\`
+- Settings and window position: `%APPDATA%\com.rustywapp.app\`
+
+RustyWapp has no server and collects nothing: the window talks directly to WhatsApp Web.
+
+## Requirements
+
+- Windows 10 or 11
+- Microsoft Edge WebView2 Runtime (already included in Windows 11 and up-to-date Windows 10)
+
+## Building from source
+
+Requires [Rust](https://rustup.rs) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
 
 ```
-cargo tauri dev     # run (the "start with Windows" option is disabled in debug builds)
-cargo tauri build   # exe and NSIS installer in src-tauri/target/release
+cargo tauri build
 ```
 
-Tests: `cargo test` in `src-tauri`.
+The NSIS installer is written to `src-tauri\target\release\bundle\nsis\`.
+
+For development: `cargo tauri dev`. The "start with Windows" option is disabled there, so that it never registers the debug build. Run the tests with `cargo test` in `src-tauri`.
+
+## AI disclaimer
+
+This application is developed with the help of [Claude Code](https://claude.com/claude-code),
+an AI coding assistant. I decide what gets built and review the changes, and every
+feature is tested by hand by me before it is released.
+
+## Support
+
+If this project helps to increase your productivity, you can give me a cup of coffee :)
+
+<a href="https://ko-fi.com/dragonofmercy"><img src="https://cdn.ko-fi.com/cdn/kofi2.png?v=3" alt="Donate" width="160"></a>
+
+## License
+
+MIT
