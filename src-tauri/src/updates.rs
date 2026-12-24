@@ -105,6 +105,11 @@ async fn download_and_install(app: &AppHandle, update: &Update) -> tauri_plugin_
         }
     };
     let setup = update.download(on_chunk, || {}).await?;
+    // Debug builds only rehearse the update: it would install the release and close the app.
+    if cfg!(debug_assertions) {
+        overlay::show(app, Message::Info("Update downloaded and verified. Not installed: debug build."));
+        return Ok(());
+    }
     // A successful install ends the process here, without the usual exit event.
     notify::clear(&app.config().identifier);
     update.install(setup)
