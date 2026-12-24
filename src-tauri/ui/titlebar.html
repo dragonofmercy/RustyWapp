@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <title>RustyWapp</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f3f3f3; --fg: #1b1b1b; --hover: rgb(0 0 0 / 8%); --line: rgb(0 0 0 / 18%); }
-  @media (prefers-color-scheme: dark) { :root { --bg: #202020; --fg: #f3f3f3; --hover: rgb(255 255 255 / 10%); --line: rgb(255 255 255 / 18%); } }
+  :root { color-scheme: light dark; --bg: #f3f3f3; --fg: #1b1b1b; --hover: rgb(0 0 0 / 8%); --line: rgb(0 0 0 / 18%); --border: #dedcda; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #202020; --fg: #f3f3f3; --hover: rgb(255 255 255 / 10%); --line: rgb(255 255 255 / 18%); --border: #3a3a3a; } }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; }
-  body { display: flex; align-items: center; background: var(--bg); color: var(--fg); font: 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; cursor: default; }
-  #drag { flex: 1; height: 100%; padding-left: 12px; display: flex; align-items: center; app-region: drag; }
+  body { display: flex; align-items: center; background: var(--bg); border-bottom: 1px solid var(--border); color: var(--fg); font: 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; cursor: default; }
+  #drag { flex: 1; height: 100%; padding-left: 12px; display: flex; align-items: center; gap: 8px; app-region: drag; }
   button { width: 46px; height: 100%; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; }
   button:hover { background: var(--hover); }
   button:focus-visible { outline: 2px solid; outline-offset: -3px; }
   #close:hover { background: #c42b1c; color: #fff; }
   #separator { width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
-  svg { width: 10px; height: 10px; fill: none; stroke: currentColor; }
+  #drag svg { width: 16px; height: 16px; pointer-events: none; }
+  button svg { width: 10px; height: 10px; fill: none; stroke: currentColor; }
   #reload svg { width: 15px; height: 15px; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .restore, .maximized .max { display: none; }
   .maximized .restore { display: inline; }
 </style>
 </head>
 <body>
-<div id="drag" data-tauri-drag-region>RustyWapp</div>
+<div id="drag" data-tauri-drag-region><svg aria-hidden="true" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><path d="M136 112h240a48 48 0 0 1 48 48v152a48 48 0 0 1-48 48H232l-84 68v-68h-12a48 48 0 0 1-48-48V160a48 48 0 0 1 48-48z" fill="#fff"/><path d="M168 190l40 96 48-88 48 88 40-96" fill="none" stroke="#0f766e" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>RustyWapp</div>
 <!-- Rust catches the navigation each button makes (titlebar.rs). -->
 <button id="reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.7M13.5 2.2v3.5H10"/></svg></button>
 <span id="separator"></span>
