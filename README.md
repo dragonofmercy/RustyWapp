@@ -76,3 +76,5 @@ If this project helps to increase your productivity, you can give me a cup of co
 ## License
 
 MIT
+
+The open source libraries RustyWapp is built with are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the installer includes.
