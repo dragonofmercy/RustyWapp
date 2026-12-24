@@ -23,7 +23,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 ## Features
 
 - **Windows notifications** - new messages show as native notifications. Click one to open its conversation. The settings can limit them to one per conversation every 5 to 60 minutes.
-- **Tray icon** - closing the window keeps RustyWapp running, unless you turn off **Minimize to tray** in the settings. Left-click the icon to open it, right-click for the menu.
+- **Tray icon** - closing the window keeps RustyWapp running, with less memory, unless you turn off **Minimize to tray** in the settings. Left-click the icon to open it, right-click for the menu.
 - **Start with Windows** (optional) - RustyWapp starts when you log on.
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
 - **Downloads** - choose where to save each file.
@@ -38,7 +38,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 ## Usage
 
 1. Start RustyWapp and scan the QR code with WhatsApp on your phone (**Linked devices**).
-2. Open the settings from the title bar to choose the theme and the startup options: **Start with Windows** and **Open minimized**. The startup options are also in the tray menu.
+2. Open the settings from the title bar to choose the language, the theme, the zoom, the notifications and the startup options. **Start with Windows** and **Open minimized** are also in the tray menu.
 3. Close the window when you are done: RustyWapp keeps running in the tray. Use **Quit** in the tray menu to exit it.
 
 ## Where things are stored
