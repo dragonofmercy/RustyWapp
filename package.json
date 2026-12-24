@@ -1,0 +1,25 @@
+{
+  "name": "rustywapp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "vue-tsc --noEmit && prettier --check src-ui index.html vite.config.ts",
+    "format": "prettier --write src-ui index.html vite.config.ts"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.96.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/tsconfig": "^0.9.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.2",
+    "vite": "^8.4.6",
+    "vue-tsc": "^3.4.4"
+  }
+}
