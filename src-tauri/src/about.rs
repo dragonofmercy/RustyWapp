@@ -5,6 +5,7 @@ use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuild
 
 pub const LABEL: &str = "about";
 const REPOSITORY: &str = "https://github.com/dragonofmercy/RustyWapp";
+const RELEASES: &str = "https://github.com/dragonofmercy/RustyWapp/releases";
 
 /// Never call it on the main thread: building a window there can deadlock.
 pub fn show(app: &AppHandle) -> tauri::Result<()> {
@@ -27,11 +28,8 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         .initialization_script(format!("window.version = \"{}\";", app.package_info().version))
         .on_navigation(move |url| {
             match url.path() {
-                "/github" => {
-                    if let Err(e) = open::that_detached(REPOSITORY) {
-                        eprintln!("cannot open link: {e}");
-                    }
-                }
+                "/github" => open_link(REPOSITORY),
+                "/releases" => open_link(RELEASES),
                 "/close" => close(&handle),
                 _ => return true,
             }
@@ -55,6 +53,12 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let (origin, outer, size) = (main.outer_position()?, main.outer_size()?, about.outer_size()?);
     let center = |start: i32, outer: u32, size: u32| start + (outer as i32 - size as i32) / 2;
     about.set_position(PhysicalPosition::new(center(origin.x, outer.width, size.width), center(origin.y, outer.height, size.height)))
+}
+
+fn open_link(url: &str) {
+    if let Err(e) = open::that_detached(url) {
+        eprintln!("cannot open link: {e}");
+    }
 }
 
 /// To enable before the "About" window goes away: Windows would give the focus to another app instead of a disabled window.
