@@ -1,15 +1,25 @@
-use crate::settings;
+use crate::{settings, updates};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
+
+/// "Install update X" is only in the menu once an update is found.
+struct UpdateOffer {
+    menu: Menu<Wry>,
+    item: MenuItem<Wry>,
+}
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
     // Disabled in debug builds: it would register the debug exe over the installed one.
     let autostart = CheckMenuItem::with_id(app, "autostart", "Start with Windows", !cfg!(debug_assertions), settings::autostart(), None::<&str>)?;
     let minimized = CheckMenuItem::with_id(app, "minimized", "Open minimized", true, settings::start_minimized(app), None::<&str>)?;
+    let check = MenuItem::with_id(app, "check-updates", "Check for updates", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &autostart, &minimized, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &autostart, &minimized, &check, &PredefinedMenuItem::separator(app)?, &quit])?;
+
+    let item = MenuItem::with_id(app, "install-update", "", true, None::<&str>)?;
+    app.manage(UpdateOffer { menu: menu.clone(), item });
 
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("bundle has an icon"))
@@ -31,6 +41,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 }
                 let _ = minimized.set_checked(settings::start_minimized(app));
             }
+            "check-updates" => updates::check_now(app),
+            "install-update" => updates::install(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -46,6 +58,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     Ok(())
+}
+
+pub fn offer_update(app: &AppHandle, version: &str) {
+    let offer = app.state::<UpdateOffer>();
+    let _ = offer.item.set_text(format!("Install update {version}"));
+    if offer.menu.get("install-update").is_none() {
+        let _ = offer.menu.prepend(&offer.item);
+    }
 }
 
 pub fn show_window(app: &AppHandle) {

@@ -1,0 +1,124 @@
+//! Updates from the GitHub releases. Nothing is installed without a click.
+
+use crate::overlay::{self, Message};
+use crate::{notify, tray};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+use tauri::{AppHandle, Manager, async_runtime};
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+
+#[derive(Default)]
+struct Updates {
+    available: Mutex<Option<Update>>,
+    installing: AtomicBool,
+}
+
+/// Checks now, then once a day. Not in debug builds: the update would install the release.
+pub fn start(app: &AppHandle) {
+    app.manage(Updates::default());
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        loop {
+            async_runtime::block_on(check(&app, false));
+            std::thread::sleep(CHECK_EVERY);
+        }
+    });
+}
+
+/// From the tray: always answers.
+pub fn check_now(app: &AppHandle) {
+    let app = app.clone();
+    async_runtime::spawn(async move { check(&app, true).await });
+}
+
+async fn check(app: &AppHandle, manual: bool) {
+    let updates = app.state::<Updates>();
+    if updates.installing.load(Ordering::SeqCst) {
+        return;
+    }
+    let found = match app.updater_builder().timeout(CHECK_TIMEOUT).build() {
+        Ok(updater) => updater.check().await,
+        Err(e) => Err(e),
+    };
+    match found {
+        Ok(Some(mut update)) => {
+            // The download would inherit the short timeout of the check.
+            update.timeout = Some(DOWNLOAD_TIMEOUT);
+            let version = update.version.clone();
+            let known = updates.available.lock().unwrap().replace(update).is_some_and(|old| old.version == version);
+            tray::offer_update(app, &version);
+            // Announced once: the tray keeps the offer.
+            if manual || !known {
+                overlay::show(app, Message::Available(&version));
+            }
+        }
+        Ok(None) if manual => overlay::show(app, Message::Info("RustyWapp is up to date")),
+        Err(e) => {
+            eprintln!("cannot check for updates: {e}");
+            if manual {
+                overlay::show(app, Message::Info("Cannot check for updates"));
+            }
+        }
+        Ok(None) => {}
+    }
+}
+
+/// Downloads, checks the signature, then leaves the app to the installer, which starts it again.
+pub fn install(app: &AppHandle) {
+    let updates = app.state::<Updates>();
+    let Some(update) = updates.available.lock().unwrap().clone() else { return };
+    if updates.installing.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    async_runtime::spawn(async move {
+        if let Err(e) = download_and_install(&app, &update).await {
+            eprintln!("cannot install the update: {e}");
+            overlay::show(&app, Message::Info("The update failed. Try again from the tray icon."));
+        }
+        app.state::<Updates>().installing.store(false, Ordering::SeqCst);
+    });
+}
+
+async fn download_and_install(app: &AppHandle, update: &Update) -> tauri_plugin_updater::Result<()> {
+    overlay::show(app, Message::Downloading(0));
+    let (mut received, mut shown) = (0, 0);
+    let on_chunk = |chunk: usize, total: Option<u64>| {
+        received += chunk as u64;
+        let percent = percent(received, total);
+        if percent != shown {
+            shown = percent;
+            overlay::show(app, Message::Downloading(percent));
+        }
+    };
+    let setup = update.download(on_chunk, || {}).await?;
+    // A successful install ends the process here, without the usual exit event.
+    notify::clear(&app.config().identifier);
+    update.install(setup)
+}
+
+/// 0 while the size is unknown.
+fn percent(received: u64, total: Option<u64>) -> u64 {
+    total.filter(|t| *t > 0).map_or(0, |t| (received * 100 / t).min(100))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::percent;
+
+    #[test]
+    fn download_percentage() {
+        assert_eq!(percent(50, Some(200)), 25);
+        assert_eq!(percent(300, Some(200)), 100);
+        assert_eq!(percent(50, Some(0)), 0);
+        assert_eq!(percent(50, None), 0);
+    }
+}

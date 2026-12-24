@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/dragonofmercy/RustyWapp/releases/latest) receives security fixes. RustyWapp does not update itself: check that page for new versions.
+Only the [latest release](https://github.com/dragonofmercy/RustyWapp/releases/latest) receives security fixes. RustyWapp offers the update when it starts, then once a day.
 
 ## Reporting a vulnerability
 
@@ -14,4 +14,4 @@ RustyWapp is maintained by one person in their spare time, so there is no guaran
 
 ## Scope
 
-Reports about RustyWapp itself and its installer belong here. If the problem comes from WhatsApp Web, or from a dependency such as Tauri or WebView2, report it to that project, unless the way RustyWapp uses it is the cause.
+Reports about RustyWapp itself, its installer and its automatic updates belong here. If the problem comes from WhatsApp Web, or from a dependency such as Tauri or WebView2, report it to that project, unless the way RustyWapp uses it is the cause.

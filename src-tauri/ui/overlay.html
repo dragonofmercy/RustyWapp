@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RustyWapp update</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1b1b1b; --line: #d5d5d5; --accent: #0f766e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #2b2b2b; --fg: #f3f3f3; --line: #484848; } }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: transparent; overflow: hidden; }
+  body { padding: 12px; font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--fg); user-select: none; cursor: default; }
+  main { height: 100%; padding: 0 20px; display: flex; flex-direction: column; justify-content: center; gap: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 10px rgb(0 0 0 / 30%); }
+  div { display: flex; justify-content: flex-end; gap: 8px; }
+  a { padding: 5px 16px; border: 1px solid var(--line); border-radius: 5px; color: inherit; text-decoration: none; }
+  #install { background: var(--accent); border-color: var(--accent); color: #fff; }
+  progress { width: 100%; accent-color: var(--accent); }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <span id="text" role="status"></span>
+  <progress id="progress" max="100" hidden></progress>
+  <!-- Rust catches these navigations (overlay.rs): the page needs no access to the app. -->
+  <div id="actions" hidden><a id="later" href="/close" draggable="false">Later</a><a id="install" href="/install" draggable="false">Install</a></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let timer;
+  function render(state) {
+    clearTimeout(timer);
+    $("text").textContent = state.text;
+    $("actions").hidden = !state.actions;
+    $("progress").hidden = state.progress === null;
+    if (state.progress !== null) $("progress").value = state.progress;
+    if (state.closes) timer = setTimeout(() => (location.href = "/close"), 4000);
+  }
+  render(window.initialState);
+</script>
+</body>
+</html>

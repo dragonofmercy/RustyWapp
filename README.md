@@ -26,6 +26,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
 - **Downloads** - choose where to save each file.
 - **Links** - links to other sites open in your default browser.
+- **Updates** - when a new version is out, a small overlay above the clock offers to install it. Nothing is installed without your click. You can also use **Check for updates** in the tray menu.
 - **Window placement** - the window reopens with the size and position you left it.
 
 ## Usage
@@ -39,7 +40,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 - WhatsApp Web session and cache: `%LOCALAPPDATA%\com.rustywapp.app\`
 - Settings and window position: `%APPDATA%\com.rustywapp.app\`
 
-RustyWapp has no server and collects nothing: the window talks directly to WhatsApp Web.
+RustyWapp has no server and collects nothing: the window talks directly to WhatsApp Web, and updates are looked up on GitHub.
 
 ## Requirements
 
@@ -51,10 +52,10 @@ RustyWapp has no server and collects nothing: the window talks directly to Whats
 Requires [Rust](https://rustup.rs) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
 
 ```
-cargo tauri build
+cargo tauri build --no-sign
 ```
 
-The NSIS installer is written to `src-tauri\target\release\bundle\nsis\`.
+The NSIS installer is written to `src-tauri\target\release\bundle\nsis\`. The `--no-sign` option skips signing the update files, which needs the maintainer's private key.
 
 For development: `cargo tauri dev`. The "start with Windows" option is disabled there, so that it never registers the debug build. Run the tests with `cargo test` in `src-tauri`.
 

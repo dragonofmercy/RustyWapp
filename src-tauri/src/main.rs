@@ -2,8 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod notify;
+mod overlay;
 mod settings;
 mod tray;
+mod updates;
 
 use tauri::webview::NewWindowResponse;
 use tauri::{Manager, Url, WebviewWindowBuilder, WindowEvent};
@@ -25,7 +27,8 @@ fn main() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch only shows this instance's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_window(app)))
-        .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(WINDOW_STATE).build())
+        .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(WINDOW_STATE).with_denylist(&[overlay::LABEL]).build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle();
             tray::create(handle)?;
@@ -45,9 +48,13 @@ fn main() {
             if !settings::start_minimized(handle) {
                 tray::show_window(handle);
             }
+            updates::start(handle);
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
             match event {
                 // Hidden, not destroyed: the page keeps receiving messages. "Quit" in the tray exits.
                 WindowEvent::CloseRequested { api, .. } => {
