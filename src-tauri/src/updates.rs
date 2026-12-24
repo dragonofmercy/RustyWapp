@@ -18,12 +18,9 @@ struct Updates {
     installing: AtomicBool,
 }
 
-/// Checks now, then once a day. Not in debug builds: the update would install the release.
+/// Checks now, then once a day.
 pub fn start(app: &AppHandle) {
     app.manage(Updates::default());
-    if cfg!(debug_assertions) {
-        return;
-    }
     let app = app.clone();
     std::thread::spawn(move || {
         loop {
@@ -60,6 +57,7 @@ async fn check(app: &AppHandle, manual: bool) {
             // The download would inherit the short timeout of the check.
             update.timeout = Some(DOWNLOAD_TIMEOUT);
             let version = update.version.clone();
+            eprintln!("update found: {version}");
             *updates.available.lock().unwrap() = Some(update);
             tray::offer_update(app, &version);
             titlebar::show_update(app);
