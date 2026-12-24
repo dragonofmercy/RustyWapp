@@ -5,7 +5,6 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 ## [Unreleased]
 
 - New title bar with a button to reload WhatsApp Web
-- The installer includes the licenses of the libraries used
 
 ## [0.1.0] - 2026-12-24
 
