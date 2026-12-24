@@ -67,7 +67,9 @@ fn main() {
                     }
                 });
             notify::attach(&titlebar::build(&window, whatsapp)?)?;
-            if !settings::start_minimized(handle) {
+            if settings::start_minimized(handle) {
+                tray::save_memory(handle, true);
+            } else {
                 tray::show_window(handle);
             }
             updates::start(handle);
@@ -83,6 +85,7 @@ fn main() {
                     api.prevent_close();
                     if settings::close_to_tray(window.app_handle()) {
                         let _ = window.hide();
+                        tray::save_memory(window.app_handle(), true);
                     } else {
                         window.app_handle().exit(0);
                     }

@@ -3,6 +3,8 @@ use crate::{settings, settings_window, updates};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
+use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, ICoreWebView2_19};
+use windows::core::Interface;
 
 struct Items {
     menu: Menu<Wry>,
@@ -81,7 +83,20 @@ pub fn refresh(app: &AppHandle) {
     }
 }
 
+/// While hidden, WebView2 gives back what memory it can. The page still runs and receives messages.
+pub fn save_memory(app: &AppHandle, on: bool) {
+    let Some(whatsapp) = app.get_webview("main") else { return };
+    let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+    let _ = whatsapp.with_webview(move |webview| {
+        let set = || unsafe { webview.controller().CoreWebView2()?.cast::<ICoreWebView2_19>()?.SetMemoryUsageTargetLevel(level) };
+        if let Err(e) = set() {
+            eprintln!("cannot change the memory level: {e}");
+        }
+    });
+}
+
 pub fn show_window(app: &AppHandle) {
+    save_memory(app, false);
     if let Some(window) = app.get_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
