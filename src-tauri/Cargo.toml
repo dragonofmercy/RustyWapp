@@ -12,6 +12,7 @@ auto-launch = "0.6"
 open = "5"
 tauri = { version = "2.13", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2.5"
+tauri-plugin-window-state = "2.5"
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-registry = "0.6"

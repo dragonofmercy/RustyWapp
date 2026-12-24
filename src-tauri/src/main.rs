@@ -6,7 +6,11 @@ mod settings;
 mod tray;
 
 use tauri::webview::NewWindowResponse;
-use tauri::{Url, WebviewWindowBuilder, WindowEvent};
+use tauri::{Manager, Url, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+/// Not VISIBLE: it would show the window when starting minimized.
+const WINDOW_STATE: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
 
 /// Links to other sites go to the default browser; WhatsApp's own popups (calls, blob:, about:blank) stay in the app.
 fn is_external(url: &Url) -> bool {
@@ -21,6 +25,7 @@ fn main() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch only shows this instance's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_window(app)))
+        .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(WINDOW_STATE).build())
         .setup(|app| {
             let handle = app.handle();
             tray::create(handle)?;
@@ -43,12 +48,18 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Hidden, not destroyed: the page keeps receiving messages. "Quitter" in the tray exits.
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && window.label() == "main"
-            {
-                api.prevent_close();
-                let _ = window.hide();
+            match event {
+                // Hidden, not destroyed: the page keeps receiving messages. "Quitter" in the tray exits.
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                WindowEvent::Focused(false) => {}
+                _ => return,
+            }
+            // The plugin only writes its file on exit, which a Windows shutdown skips.
+            if let Err(e) = window.app_handle().save_window_state(WINDOW_STATE) {
+                eprintln!("cannot save the window state: {e}");
             }
         })
         .build(tauri::generate_context!())

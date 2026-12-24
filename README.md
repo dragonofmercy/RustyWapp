@@ -6,6 +6,8 @@ WhatsApp Web in its own Windows 10/11 window (Tauri 2 + WebView2). Unofficial, n
 - Closing the window keeps the app in the system tray.
 - Tray menu: start with Windows, open minimized (in the tray), quit.
 - Links open in the default browser.
+- Files are saved to the Downloads folder, with a notification that opens it.
+- The window size and position are remembered.
 
 ## Build
 
