@@ -30,6 +30,7 @@ fn main() {
         .setup(|app| {
             let handle = app.handle();
             tray::create(handle)?;
+            handle.set_theme(settings::theme(handle));
             // Built hidden even when minimized: the page must run to receive messages.
             let config = &app.config().app.windows[0];
             let window = WindowBuilder::from_config(handle, config)?.build()?;

@@ -1,7 +1,8 @@
 //! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
 
+use crate::settings;
 use tauri::webview::{PageLoadEvent, WebviewBuilder};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, WebviewUrl, Window};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, Theme, WebviewUrl, Window};
 
 pub const LABEL: &str = "titlebar";
 /// Logical pixels.
@@ -13,7 +14,7 @@ pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Re
     let bar = WebviewBuilder::new(LABEL, WebviewUrl::App("titlebar.html".into()))
         .on_navigation(move |url| {
             let action = url.path().trim_start_matches('/');
-            if !matches!(action, "reload" | "minimize" | "maximize" | "close") {
+            if !matches!(action, "reload" | "theme" | "minimize" | "maximize" | "close") {
                 return true;
             }
             // On another thread: this is an event of a webview of the same window.
@@ -44,6 +45,14 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
     let (Some(window), Some(whatsapp)) = (app.get_window("main"), app.get_webview("main")) else { return Ok(()) };
     match action {
         "reload" => whatsapp.reload()?,
+        "theme" => {
+            let theme = if window.theme()? == Theme::Dark { Theme::Light } else { Theme::Dark };
+            // For the whole app: the webviews share one color scheme, the overlay would bring back the one of Windows.
+            app.set_theme(Some(theme));
+            if let Err(e) = settings::set_theme(app, theme) {
+                eprintln!("cannot save the theme: {e}");
+            }
+        }
         "minimize" => return window.minimize(),
         "maximize" if window.is_maximized()? => window.unmaximize()?,
         "maximize" => window.maximize()?,

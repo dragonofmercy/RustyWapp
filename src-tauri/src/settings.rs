@@ -1,7 +1,7 @@
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 use std::error::Error;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Theme};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -42,4 +42,23 @@ pub fn set_start_minimized(app: &AppHandle, on: bool) -> Result<()> {
         std::fs::remove_file(marker)?;
     }
     Ok(())
+}
+
+/// Holds "dark" or "light". Without it, the app follows Windows.
+fn theme_file(app: &AppHandle) -> Result<PathBuf> {
+    Ok(app.path().app_config_dir()?.join("theme"))
+}
+
+pub fn theme(app: &AppHandle) -> Option<Theme> {
+    match std::fs::read_to_string(theme_file(app).ok()?).ok()?.trim() {
+        "dark" => Some(Theme::Dark),
+        "light" => Some(Theme::Light),
+        _ => None,
+    }
+}
+
+pub fn set_theme(app: &AppHandle, theme: Theme) -> Result<()> {
+    let file = theme_file(app)?;
+    std::fs::create_dir_all(file.parent().ok_or("no config dir")?)?;
+    Ok(std::fs::write(file, theme.to_string())?)
 }

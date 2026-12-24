@@ -4,7 +4,7 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
-- New title bar with a button to reload WhatsApp Web
+- New title bar with buttons to reload WhatsApp Web and to switch between the light and dark themes
 
 ## [0.1.0] - 2026-12-24
 

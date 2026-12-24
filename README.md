@@ -28,6 +28,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
 - **Downloads** - choose where to save each file.
 - **Reload button** - reload WhatsApp Web from the title bar when the page gets stuck.
+- **Light or dark** - follows Windows until you switch the theme from the title bar.
 - **Links** - links to other sites open in your default browser.
 - **Updates** - when a new version is out, a small overlay above the clock offers to install it. Nothing is installed without your click. You can also use **Check for updates** in the tray menu.
 - **Window placement** - the window reopens with the size and position you left it.
