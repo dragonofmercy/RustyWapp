@@ -1,5 +1,5 @@
 //! Shows the page's web notifications as Windows toasts and reports clicks back to the page, which opens the conversation.
-//! Also announces finished downloads: WebView2 saves them to the Downloads folder without showing anything.
+//! Also asks where to save each download and announces its end: WebView2 shows nothing by itself.
 
 use crate::tray;
 use std::cell::{Cell, RefCell};
@@ -23,6 +23,8 @@ struct Shown {
 thread_local! {
     // Main thread only: WebView2 objects must not leave it. Holding the toast also keeps its Activated event alive.
     static SHOWN: RefCell<HashMap<u32, Shown>> = RefCell::default();
+    // Downloads on hold while their "save as" dialog is open.
+    static PENDING: RefCell<HashMap<u32, (ICoreWebView2DownloadStartingEventArgs, ICoreWebView2Deferral)>> = RefCell::default();
     static NEXT_ID: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -58,21 +60,10 @@ unsafe fn listen(app: AppHandle, controller: &ICoreWebView2Controller) -> Result
             .Profile()?
             .cast::<ICoreWebView2Profile4>()?
             .SetPermissionState(COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS, w!("https://web.whatsapp.com"), COREWEBVIEW2_PERMISSION_STATE_ALLOW, &granted)?;
-        let aumid = app.config().identifier.clone();
-        let starting = DownloadStartingEventHandler::create(Box::new(move |_, args| {
-            if let Some(args) = args {
-                let aumid = aumid.clone();
-                let changed = StateChangedEventHandler::create(Box::new(move |download, _| {
-                    if let Some(download) = download
-                        && let Err(e) = announce_download(&aumid, &download)
-                    {
-                        eprintln!("cannot announce download: {e}");
-                    }
-                    Ok(())
-                }));
-                args.DownloadOperation()?.add_StateChanged(&changed, &mut 0)?;
-            }
-            Ok(())
+        let handle = app.clone();
+        let starting = DownloadStartingEventHandler::create(Box::new(move |_, args| match args {
+            Some(args) => ask_destination(&handle, args),
+            None => Ok(()),
         }));
         core.cast::<ICoreWebView2_4>()?.add_DownloadStarting(&starting, &mut 0)?;
         let received = NotificationReceivedEventHandler::create(Box::new(move |_, args| {
@@ -89,6 +80,10 @@ unsafe fn listen(app: AppHandle, controller: &ICoreWebView2Controller) -> Result
     }
 }
 
+fn next_id() -> u32 {
+    NEXT_ID.replace(NEXT_ID.get().wrapping_add(1))
+}
+
 unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
     let (mut title, mut body, mut tag, mut silent) = (PWSTR::null(), PWSTR::null(), PWSTR::null(), BOOL::default());
     unsafe {
@@ -98,7 +93,7 @@ unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
         web.IsSilent(&mut silent)?;
     }
     let web_tag = take_pwstr(tag);
-    let id = NEXT_ID.replace(NEXT_ID.get().wrapping_add(1));
+    let id = next_id();
 
     let doc = XmlDocument::new()?;
     doc.LoadXml(&HSTRING::from(toast_xml(&take_pwstr(title), &take_pwstr(body), silent.as_bool())))?;
@@ -140,6 +135,65 @@ unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
     let _ = unsafe { web.ReportShown() };
     SHOWN.with_borrow_mut(|s| s.insert(id, Shown { web, web_tag, toast, notifier }));
     Ok(())
+}
+
+/// Holds the download and asks where to save it, on another thread: a modal dialog inside a WebView2 event would deadlock.
+unsafe fn ask_destination(app: &AppHandle, args: ICoreWebView2DownloadStartingEventArgs) -> Result<()> {
+    let mut path = PWSTR::null();
+    let deferral = unsafe {
+        args.ResultFilePath(&mut path)?;
+        args.SetHandled(true)?;
+        args.GetDeferral()?
+    };
+    let path = take_pwstr(path);
+    let path = Path::new(&path);
+    // No start folder: Windows opens the dialog in the last one used.
+    let mut dialog = rfd::FileDialog::new().set_file_name(path.file_name().unwrap_or_default().to_string_lossy());
+    // The filter also puts the extension back when the typed name has none.
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+        dialog = dialog.add_filter(ext.to_uppercase(), &[ext]);
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let id = next_id();
+    PENDING.with_borrow_mut(|p| p.insert(id, (args, deferral)));
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let chosen = dialog.save_file();
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some((args, deferral)) = PENDING.with_borrow_mut(|p| p.remove(&id)) {
+                if let Err(e) = unsafe { start_download(&handle, &args, chosen.as_deref()) } {
+                    eprintln!("cannot start download: {e}");
+                    // Never saved somewhere the user did not choose.
+                    let _ = unsafe { args.SetCancel(true) };
+                }
+                let _ = unsafe { deferral.Complete() };
+            }
+        });
+    });
+    Ok(())
+}
+
+/// `path` is None when the dialog was cancelled.
+unsafe fn start_download(app: &AppHandle, args: &ICoreWebView2DownloadStartingEventArgs, path: Option<&Path>) -> Result<()> {
+    let Some(path) = path else {
+        return unsafe { args.SetCancel(true) };
+    };
+    let aumid = app.config().identifier.clone();
+    let changed = StateChangedEventHandler::create(Box::new(move |download, _| {
+        if let Some(download) = download
+            && let Err(e) = unsafe { announce_download(&aumid, &download) }
+        {
+            eprintln!("cannot announce download: {e}");
+        }
+        Ok(())
+    }));
+    unsafe {
+        args.SetResultFilePath(&HSTRING::from(path))?;
+        args.DownloadOperation()?.add_StateChanged(&changed, &mut 0)
+    }
 }
 
 unsafe fn announce_download(aumid: &str, download: &ICoreWebView2DownloadOperation) -> Result<()> {
