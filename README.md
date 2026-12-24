@@ -22,7 +22,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 
 ## Features
 
-- **Windows notifications** - new messages show as native notifications. Click one to open its conversation.
+- **Windows notifications** - new messages show as native notifications. Click one to open its conversation. The settings can limit them to one per conversation every 5 to 60 minutes.
 - **Tray icon** - closing the window keeps RustyWapp running, unless you turn off **Minimize to tray** in the settings. Left-click the icon to open it, right-click for the menu.
 - **Start with Windows** (optional) - RustyWapp starts when you log on.
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.

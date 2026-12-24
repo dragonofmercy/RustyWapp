@@ -1,10 +1,11 @@
 //! Shows the page's web notifications as Windows toasts and reports clicks back to the page, which opens the conversation.
 //! Also asks where to save each download and reports the ones that fail: WebView2 shows nothing by itself.
 
-use crate::{lang, tray};
+use crate::{lang, settings, tray};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Webview};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{DownloadStartingEventHandler, NotificationCloseRequestedEventHandler, NotificationReceivedEventHandler, SetPermissionStateCompletedHandler, StateChangedEventHandler, take_pwstr};
@@ -25,6 +26,8 @@ thread_local! {
     static SHOWN: RefCell<HashMap<u32, Shown>> = RefCell::default();
     // Downloads on hold while their "save as" dialog is open.
     static PENDING: RefCell<HashMap<u32, (ICoreWebView2DownloadStartingEventArgs, ICoreWebView2Deferral)>> = RefCell::default();
+    // When each conversation last had a toast, for the "limit notifications" option.
+    static LAST_TOASTS: RefCell<HashMap<String, Instant>> = RefCell::default();
     static NEXT_ID: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -92,11 +95,16 @@ unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
         web.Tag(&mut tag)?;
         web.IsSilent(&mut silent)?;
     }
-    let web_tag = take_pwstr(tag);
+    let (title, web_tag) = (take_pwstr(title), take_pwstr(tag));
+    let pause = Duration::from_secs(60 * settings::notification_pause(app));
+    // shortcut: the title is the only name of the conversation we have, two contacts with the same name share their pause. Use an id if the page ever gives one.
+    if LAST_TOASTS.with_borrow_mut(|last| is_paused(last, &title, Instant::now(), pause)) {
+        return Ok(());
+    }
     let id = next_id();
 
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(toast_xml(&take_pwstr(title), &take_pwstr(body), silent.as_bool())))?;
+    doc.LoadXml(&HSTRING::from(toast_xml(&title, &take_pwstr(body), silent.as_bool())))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     // Toast events come on another thread.
     let handle = app.clone();
@@ -135,6 +143,16 @@ unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
     let _ = unsafe { web.ReportShown() };
     SHOWN.with_borrow_mut(|s| s.insert(id, Shown { web, web_tag, toast, notifier }));
     Ok(())
+}
+
+/// Whether `conversation` had a toast less than `pause` ago. If not, its pause starts now.
+fn is_paused(last: &mut HashMap<String, Instant>, conversation: &str, now: Instant, pause: Duration) -> bool {
+    last.retain(|_, shown| now.duration_since(*shown) < pause);
+    if last.contains_key(conversation) {
+        return true;
+    }
+    last.insert(conversation.to_owned(), now);
+    false
 }
 
 /// Holds the download and asks where to save it, on another thread: a modal dialog inside a WebView2 event would deadlock.
@@ -249,6 +267,21 @@ fn toast_xml(title: &str, body: &str, silent: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_toast_per_conversation_during_the_pause() {
+        let (mut last, start, pause) = (HashMap::new(), Instant::now(), Duration::from_secs(600));
+        let mut paused = |name, seconds, pause| is_paused(&mut last, name, start + Duration::from_secs(seconds), pause);
+        assert!(!paused("Alice", 0, pause));
+        assert!(paused("Alice", 300, pause));
+        assert!(!paused("Bob", 300, pause));
+        // Counted from the toast, not from the last message.
+        assert!(!paused("Alice", 600, pause));
+        assert!(paused("Alice", 601, pause));
+        // Option off.
+        assert!(!paused("Alice", 602, Duration::ZERO));
+        assert!(!paused("Alice", 602, Duration::ZERO));
+    }
 
     #[test]
     fn hostile_message_text_stays_text() {

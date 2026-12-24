@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ExternalLink, Inbox, Info, Languages, Package, PanelBottom, Power, Scale, Shapes, SlidersHorizontal, SunMoon } from "@lucide/vue";
+import { Bell, ExternalLink, Inbox, Info, Languages, Package, PanelBottom, Power, Scale, Shapes, SlidersHorizontal, SunMoon } from "@lucide/vue";
 import { ref } from "vue";
 import Card from "../components/Card.vue";
 import Choice from "../components/Choice.vue";
@@ -41,6 +41,9 @@ addEventListener("keydown", (e) => {
                     </Row>
                     <Row :icon="SunMoon" :title="t('theme')">
                         <Choice action="theme" :label="t('theme')" :value="settings.theme" :options="{ system: t('system'), light: t('light'), dark: t('dark') }" />
+                    </Row>
+                    <Row :icon="Bell" :title="t('pause')" :hint="t('pause_hint')">
+                        <Choice action="pause" :label="t('pause')" :value="String(settings.pause)" :options="{ 0: t('off'), 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' }" />
                     </Row>
                     <Row :icon="Power" :title="t('autostart')" :hint="t('autostart_hint')">
                         <Toggle action="autostart" :label="t('autostart')" :on="settings.autostart" :disabled="!settings.canAutostart" />

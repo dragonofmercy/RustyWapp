@@ -8,7 +8,7 @@ export const state = reactive({
     locale: "en",
     texts: {} as Partial<Record<TextKey, string>>,
     titlebar: { maximized: false, update: false },
-    settings: { language: "system", theme: "system", autostart: false, canAutostart: false, minimized: false, tray: true, version: "", tauri: "" },
+    settings: { language: "system", theme: "system", pause: 0, autostart: false, canAutostart: false, minimized: false, tray: true, version: "", tauri: "" },
     overlay: { text: "", progress: null as number | null, actions: false, closes: false },
 });
 

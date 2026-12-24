@@ -8,6 +8,7 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 - New updates show as an arrow in the title bar: one click downloads and installs them
 - Settings window, with the theme, the startup options and an About page
 - In English and in French: follows Windows, or choose the language in the settings
+- Option to limit notifications: after one, the next ones from the same conversation are muted for 5 to 60 minutes
 - Option to quit RustyWapp when its window is closed, instead of keeping it in the tray
 
 ## [0.1.0] - 2026-12-24

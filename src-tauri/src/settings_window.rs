@@ -34,6 +34,10 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
                 settings::set_language(&handle, lang::exists(code).then_some(code));
                 return false;
             }
+            if let Some(minutes) = url.path().strip_prefix("/pause-") {
+                settings::set_notification_pause(&handle, minutes);
+                return false;
+            }
             match url.path() {
                 "/autostart" => settings::toggle_autostart(&handle),
                 "/minimized" => settings::toggle_start_minimized(&handle),
@@ -80,6 +84,7 @@ pub fn refresh(app: &AppHandle) {
     let settings = json!({
         "language": settings::language(app).unwrap_or("system".to_owned()),
         "theme": settings::theme(app).map_or("system".to_owned(), |theme| theme.to_string()),
+        "pause": settings::notification_pause(app),
         "autostart": settings::autostart(),
         // Not in debug builds: it would register the debug exe over the installed one.
         "canAutostart": !cfg!(debug_assertions),

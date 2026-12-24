@@ -58,9 +58,11 @@ pub fn close_to_tray(app: &AppHandle) -> bool {
     !is_marked(app, QUIT_ON_CLOSE)
 }
 
-/// Files with a chosen value. Without them, the app follows Windows.
+/// Files with a chosen value. Without the first two, the app follows Windows.
 const THEME: &str = "theme";
 const LANGUAGE: &str = "language";
+/// In minutes.
+const NOTIFICATION_PAUSE: &str = "notification-pause";
 
 fn choice(app: &AppHandle, name: &str) -> Option<String> {
     let value = std::fs::read_to_string(marker(app, name).ok()?).ok()?;
@@ -106,6 +108,18 @@ pub fn set_language(app: &AppHandle, code: Option<&str>) {
         eprintln!("cannot save the language: {e}");
     }
     titlebar::translate(app);
+    show_state(app);
+}
+
+/// Minutes without a new notification from a conversation after one. 0 when the option is off.
+pub fn notification_pause(app: &AppHandle) -> u64 {
+    choice(app, NOTIFICATION_PAUSE).and_then(|minutes| minutes.parse().ok()).filter(|minutes| *minutes <= 60).unwrap_or(0)
+}
+
+pub fn set_notification_pause(app: &AppHandle, minutes: &str) {
+    if let Err(e) = save_choice(app, NOTIFICATION_PAUSE, (minutes != "0").then_some(minutes)) {
+        eprintln!("cannot save the notification pause: {e}");
+    }
     show_state(app);
 }
 
