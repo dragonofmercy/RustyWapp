@@ -1,0 +1,28 @@
+[package]
+name = "rustywapp"
+version = "0.1.0"
+description = "WhatsApp Web desktop wrapper"
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+auto-launch = "0.6"
+open = "5"
+tauri = { version = "2.13", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2.5"
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows-registry = "0.6"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
