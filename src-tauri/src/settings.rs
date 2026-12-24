@@ -73,6 +73,8 @@ const THEME: &str = "theme";
 const LANGUAGE: &str = "language";
 /// In minutes.
 const NOTIFICATION_PAUSE: &str = "notification-pause";
+/// In percent.
+const ZOOM: &str = "zoom";
 
 pub fn theme(app: &AppHandle) -> Option<Theme> {
     match read(app, THEME)?.as_str() {
@@ -116,6 +118,27 @@ pub fn set_notification_pause(app: &AppHandle, minutes: &str) {
         eprintln!("cannot save the notification pause: {e}");
     }
     show_state(app);
+}
+
+/// Zoom of WhatsApp, in percent.
+pub fn zoom(app: &AppHandle) -> u32 {
+    read(app, ZOOM).and_then(|percent| percent.parse().ok()).filter(|percent| (50..=200).contains(percent)).unwrap_or(100)
+}
+
+pub fn set_zoom(app: &AppHandle, percent: &str) {
+    if let Err(e) = write(app, ZOOM, (percent != "100").then_some(percent)) {
+        eprintln!("cannot save the zoom: {e}");
+    }
+    apply_zoom(app);
+    show_state(app);
+}
+
+pub fn apply_zoom(app: &AppHandle) {
+    if let Some(whatsapp) = app.get_webview("main")
+        && let Err(e) = whatsapp.set_zoom(f64::from(zoom(app)) / 100.0)
+    {
+        eprintln!("cannot zoom: {e}");
+    }
 }
 
 pub fn toggle_autostart(app: &AppHandle) {

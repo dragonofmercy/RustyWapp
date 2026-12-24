@@ -67,6 +67,7 @@ fn main() {
                     }
                 });
             notify::attach(&titlebar::build(&window, whatsapp)?)?;
+            settings::apply_zoom(handle);
             if settings::start_minimized(handle) {
                 tray::save_memory(handle, true);
             } else {

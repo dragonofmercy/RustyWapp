@@ -40,5 +40,7 @@
   "update_downloading": "Téléchargement de la mise à jour... {} %",
   "update_failed": "La mise à jour a échoué. Veuillez réessayer.",
   "update_tooltip": "Nouvelle version disponible, cliquez ici pour l'installer",
-  "version": "Version"
+  "version": "Version",
+  "zoom": "Zoom",
+  "zoom_hint": "Taille du texte et des images dans WhatsApp"
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, ExternalLink, Inbox, Info, Languages, Package, PanelBottom, Power, Scale, Shapes, SlidersHorizontal, SunMoon } from "@lucide/vue";
+import { Bell, ExternalLink, Inbox, Info, Languages, Package, PanelBottom, Power, Scale, Shapes, SlidersHorizontal, SunMoon, ZoomIn } from "@lucide/vue";
 import { ref } from "vue";
 import Card from "../components/Card.vue";
 import Choice from "../components/Choice.vue";
@@ -15,6 +15,7 @@ const pages = [
 ] as const;
 const page = ref<(typeof pages)[number]["id"]>("general");
 const settings = state.settings;
+const zooms = Object.fromEntries([75, 80, 90, 100, 110, 125, 150, 175, 200].map((percent) => [percent, `${percent}%`]));
 
 addEventListener("keydown", (e) => {
     if (e.key === "Escape") go("close");
@@ -41,6 +42,9 @@ addEventListener("keydown", (e) => {
                     </Row>
                     <Row :icon="SunMoon" :title="t('theme')">
                         <Choice action="theme" :label="t('theme')" :value="settings.theme" :options="{ system: t('system'), light: t('light'), dark: t('dark') }" />
+                    </Row>
+                    <Row :icon="ZoomIn" :title="t('zoom')" :hint="t('zoom_hint')">
+                        <Choice action="zoom" :label="t('zoom')" :value="String(settings.zoom)" :options="zooms" />
                     </Row>
                     <Row :icon="Bell" :title="t('pause')" :hint="t('pause_hint')">
                         <Choice action="pause" :label="t('pause')" :value="String(settings.pause)" :options="{ 0: t('off'), 5: '5 min', 10: '10 min', 30: '30 min', 60: '60 min' }" />

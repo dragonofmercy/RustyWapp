@@ -19,7 +19,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     let (origin, outer) = (main.outer_position()?, main.outer_size()?);
     let settings = WebviewWindowBuilder::new(app, LABEL, ui::page(LABEL))
         .title(title())
-        .inner_size(720.0, 512.0)
+        .inner_size(720.0, 572.0)
         // The page has our own title bar.
         .decorations(false)
         .resizable(false)
@@ -65,6 +65,8 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
         settings::set_language(app, lang::exists(code).then_some(code));
     } else if let Some(minutes) = action.strip_prefix("pause-") {
         settings::set_notification_pause(app, minutes);
+    } else if let Some(percent) = action.strip_prefix("zoom-") {
+        settings::set_zoom(app, percent);
     }
     match action {
         "autostart" => settings::toggle_autostart(app),
@@ -97,6 +99,7 @@ pub fn refresh(app: &AppHandle) {
     state["settings"] = json!({
         "language": settings::language(app).unwrap_or("system".to_owned()),
         "theme": settings::theme(app).map_or("system".to_owned(), |theme| theme.to_string()),
+        "zoom": settings::zoom(app),
         "pause": settings::notification_pause(app),
         "autostart": settings::autostart(),
         "canAutostart": settings::CAN_AUTOSTART,
