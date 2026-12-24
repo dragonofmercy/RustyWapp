@@ -3,6 +3,7 @@
 
 mod notify;
 mod overlay;
+mod placement;
 mod settings;
 mod titlebar;
 mod tray;
@@ -11,10 +12,6 @@ mod updates;
 use tauri::webview::{NewWindowResponse, WebviewBuilder};
 use tauri::window::WindowBuilder;
 use tauri::{Manager, Url, WindowEvent};
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
-
-/// Not VISIBLE: it would show the window when starting minimized.
-const WINDOW_STATE: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE).union(StateFlags::MAXIMIZED);
 
 /// Links to other sites go to the default browser; WhatsApp's own popups (calls, blob:, about:blank) stay in the app.
 fn is_external(url: &Url) -> bool {
@@ -29,7 +26,6 @@ fn main() {
     tauri::Builder::default()
         // Must be the first plugin: a second launch only shows this instance's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_window(app)))
-        .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(WINDOW_STATE).with_denylist(&[overlay::LABEL]).build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle();
@@ -37,6 +33,7 @@ fn main() {
             // Built hidden even when minimized: the page must run to receive messages.
             let config = &app.config().app.windows[0];
             let window = WindowBuilder::from_config(handle, config)?.build()?;
+            placement::restore(&window);
             let whatsapp = WebviewBuilder::from_config(config).on_new_window(|url, _| {
                 if !is_external(&url) {
                     return NewWindowResponse::Allow;
@@ -67,16 +64,17 @@ fn main() {
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => return titlebar::layout(window),
                 _ => return,
             }
-            // The plugin only writes its file on exit, which a Windows shutdown skips.
-            if let Err(e) = window.app_handle().save_window_state(WINDOW_STATE) {
-                eprintln!("cannot save the window state: {e}");
-            }
+            // Not only on exit, which a Windows shutdown skips.
+            placement::save(window);
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 notify::clear(&app.config().identifier);
+                if let Some(window) = app.get_window("main") {
+                    placement::save(&window);
+                }
             }
         });
 }

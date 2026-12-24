@@ -189,7 +189,6 @@ This file is generated.
 - [tauri-macros 2.8.1](https://crates.io/crates/tauri-macros/2.8.1) - Apache-2.0 OR MIT
 - [tauri-plugin-single-instance 2.5.5](https://crates.io/crates/tauri-plugin-single-instance/2.5.5) - Apache-2.0 OR MIT
 - [tauri-plugin-updater 2.14.1](https://crates.io/crates/tauri-plugin-updater/2.14.1) - Apache-2.0 OR MIT
-- [tauri-plugin-window-state 2.5.1](https://crates.io/crates/tauri-plugin-window-state/2.5.1) - Apache-2.0 OR MIT
 - [tauri-runtime 2.13.1](https://crates.io/crates/tauri-runtime/2.13.1) - Apache-2.0 OR MIT
 - [tauri-runtime-wry 2.14.0](https://crates.io/crates/tauri-runtime-wry/2.14.0) - Apache-2.0 OR MIT
 - [tauri-utils 2.11.1](https://crates.io/crates/tauri-utils/2.11.1) - Apache-2.0 OR MIT
@@ -419,7 +418,6 @@ This file is generated.
 - tauri-macros 2.8.1: Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-plugin-single-instance 2.5.5: Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy
 - tauri-plugin-updater 2.14.1: Copyright (c) 2017 - Present Tauri Apps Contributors
-- tauri-plugin-window-state 2.5.1: Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-runtime 2.13.1: Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-runtime-wry 2.14.0: Copyright (c) 2017 - Present Tauri Apps Contributors
 - tauri-utils 2.11.1: Copyright (c) 2017 - Present Tauri Apps Contributors
