@@ -209,7 +209,7 @@ unsafe fn report_failure(aumid: &str, download: &ICoreWebView2DownloadOperation)
     }
     let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy();
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(toast_xml("Échec du téléchargement", &name, false)))?;
+    doc.LoadXml(&HSTRING::from(toast_xml("Download failed", &name, false)))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(aumid))?.Show(&toast)
 }

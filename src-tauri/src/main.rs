@@ -49,7 +49,7 @@ fn main() {
         })
         .on_window_event(|window, event| {
             match event {
-                // Hidden, not destroyed: the page keeps receiving messages. "Quitter" in the tray exits.
+                // Hidden, not destroyed: the page keeps receiving messages. "Quit" in the tray exits.
                 WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
                     let _ = window.hide();

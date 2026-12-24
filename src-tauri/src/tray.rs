@@ -4,11 +4,11 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager};
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Ouvrir", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
     // Disabled in debug builds: it would register the debug exe over the installed one.
-    let autostart = CheckMenuItem::with_id(app, "autostart", "Lancer au démarrage de Windows", !cfg!(debug_assertions), settings::autostart(), None::<&str>)?;
-    let minimized = CheckMenuItem::with_id(app, "minimized", "Ouvrir en mode réduit", true, settings::start_minimized(app), None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(app, "autostart", "Start with Windows", !cfg!(debug_assertions), settings::autostart(), None::<&str>)?;
+    let minimized = CheckMenuItem::with_id(app, "minimized", "Open minimized", true, settings::start_minimized(app), None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &autostart, &minimized, &PredefinedMenuItem::separator(app)?, &quit])?;
 
     TrayIconBuilder::new()

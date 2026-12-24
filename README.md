@@ -28,13 +28,11 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 - **Links** - links to other sites open in your default browser.
 - **Window placement** - the window reopens with the size and position you left it.
 
-The tray menu is in French.
-
 ## Usage
 
 1. Start RustyWapp and scan the QR code with WhatsApp on your phone (**Linked devices**).
-2. Right-click the tray icon to choose the startup options: **Lancer au démarrage de Windows** (start with Windows) and **Ouvrir en mode réduit** (open minimized).
-3. Close the window when you are done: RustyWapp keeps running in the tray. Use **Quitter** in the tray menu to exit it.
+2. Right-click the tray icon to choose the startup options: **Start with Windows** and **Open minimized**.
+3. Close the window when you are done: RustyWapp keeps running in the tray. Use **Quit** in the tray menu to exit it.
 
 ## Where things are stored
 
