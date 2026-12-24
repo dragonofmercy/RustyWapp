@@ -1,8 +1,9 @@
 //! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
 
-use crate::{lang, settings, settings_window, updates};
+use crate::{lang, settings, settings_window, ui, updates};
+use serde_json::json;
 use tauri::webview::{PageLoadEvent, WebviewBuilder};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, Theme, WebviewUrl, Window};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, Theme, Window};
 
 pub const LABEL: &str = "titlebar";
 /// Logical pixels.
@@ -11,7 +12,7 @@ const HEIGHT: f64 = 32.0;
 /// Puts the title bar and `whatsapp` in the undecorated `window`.
 pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Result<tauri::Webview> {
     let app = window.app_handle().clone();
-    let bar = WebviewBuilder::new(LABEL, WebviewUrl::App("titlebar.html".into()))
+    let bar = WebviewBuilder::new(LABEL, ui::page(LABEL))
         .on_navigation(move |url| {
             let action = url.path().trim_start_matches('/');
             if !matches!(action, "update" | "reload" | "theme" | "settings" | "minimize" | "maximize" | "close") {
@@ -65,7 +66,7 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
 
 pub fn translate(app: &AppHandle) {
     let Some(bar) = app.get_webview(LABEL) else { return };
-    if let Err(e) = bar.eval(lang::script()) {
+    if let Err(e) = ui::set_state(&bar, lang::state()) {
         eprintln!("cannot translate the title bar: {e}");
     }
 }
@@ -73,8 +74,7 @@ pub fn translate(app: &AppHandle) {
 /// Shows the update button once an update is found.
 pub fn show_update(app: &AppHandle) {
     let Some(bar) = app.get_webview(LABEL).filter(|_| updates::available(app).is_some()) else { return };
-    // Before the page is loaded, does nothing: the end of the load calls this again.
-    if let Err(e) = bar.eval("window.showUpdate?.()") {
+    if let Err(e) = ui::set_state(&bar, json!({ "titlebar": { "update": true } })) {
         eprintln!("cannot show the update button: {e}");
     }
 }
@@ -96,7 +96,7 @@ fn try_layout(window: &Window) -> tauri::Result<()> {
     let (top, below) = split(size.height, window.scale_factor()?);
     bar.set_bounds(rect(0, size.width, top))?;
     whatsapp.set_bounds(rect(top, size.width, below))?;
-    bar.eval(format!("window.setMaximized?.({})", window.is_maximized()?))
+    ui::set_state(&bar, json!({ "titlebar": { "maximized": window.is_maximized()? } }))
 }
 
 fn rect(y: u32, width: u32, height: u32) -> Rect {

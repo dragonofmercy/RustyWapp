@@ -1,5 +1,6 @@
-//! Texts of the app, from `locales`. To add a language: its file, a line in `LANGUAGES`, and an option in `ui/settings.html`.
+//! Texts of the app, from `locales`. To add a language: its file, a line in `LANGUAGES`, and an option in `src-ui/views/Settings.vue`.
 
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -38,10 +39,10 @@ pub fn t_with(key: &str, value: impl ToString) -> String {
     t(key).replace("{}", &value.to_string())
 }
 
-/// Script that translates a page which includes `i18n.js`.
-pub fn script() -> String {
+/// For the pages.
+pub fn state() -> Value {
     let current = CURRENT.load(Ordering::Relaxed);
-    format!("window.translate?.(\"{}\", {});", LANGUAGES[current].0, serde_json::json!(TEXTS[current]))
+    json!({ "locale": LANGUAGES[current].0, "texts": TEXTS[current] })
 }
 
 #[cfg(test)]
@@ -55,14 +56,6 @@ mod tests {
             assert_eq!(texts.len(), TEXTS[0].len());
             for (key, english) in &TEXTS[0] {
                 assert_eq!(texts.get(key).map(|text| placeholders(text)), Some(placeholders(english)), "{key}");
-            }
-        }
-        for page in [include_str!("../ui/titlebar.html"), include_str!("../ui/settings.html")] {
-            for attribute in ["data-t=\"", "data-label=\"", "data-title=\""] {
-                for rest in page.split(attribute).skip(1) {
-                    let key = rest.split('"').next().unwrap();
-                    assert!(TEXTS[0].contains_key(key), "{key}");
-                }
             }
         }
     }

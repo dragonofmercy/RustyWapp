@@ -54,15 +54,16 @@ RustyWapp has no server and collects nothing: the window talks directly to Whats
 
 ## Building from source
 
-Requires [Rust](https://rustup.rs) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
+Requires [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and the Tauri CLI (`cargo install tauri-cli --version "^2" --locked`).
 
 ```
+npm ci
 cargo tauri build --no-sign
 ```
 
 The NSIS installer is written to `src-tauri\target\release\bundle\nsis\`. The `--no-sign` option skips signing the update files, which needs the maintainer's private key.
 
-For development: `cargo tauri dev`. The "start with Windows" option is disabled there, so that it never registers the debug build. Run the tests with `cargo test` in `src-tauri`.
+For development: `cargo tauri dev`. The "start with Windows" option is disabled there, so that it never registers the debug build. Run the tests with `cargo test` in `src-tauri`, after an `npm run build`, and check the pages with `npm run check`.
 
 ## AI disclaimer
 

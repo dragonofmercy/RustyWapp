@@ -9,6 +9,7 @@ mod settings;
 mod settings_window;
 mod titlebar;
 mod tray;
+mod ui;
 mod updates;
 
 use tauri::webview::{NewWindowResponse, WebviewBuilder};

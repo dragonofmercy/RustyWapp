@@ -1,9 +1,9 @@
-//! Settings window, with the "About" page. Modal: the main window is disabled while it is open. Its page is local and has no access to the app: its controls are links caught here.
+//! Settings window, with the "About" page. Modal: the main window is disabled while it is open. Its page is local and can only drag the window: its controls are links caught here.
 
-use crate::{lang, settings};
+use crate::{lang, settings, ui};
 use serde_json::json;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, PhysicalPosition, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, PhysicalPosition, Theme, WebviewWindowBuilder, WindowEvent};
 
 pub const LABEL: &str = "settings";
 const REPOSITORY: &str = "https://github.com/dragonofmercy/RustyWapp";
@@ -16,9 +16,11 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     }
     let Some(main) = app.get_window("main") else { return Ok(()) };
     let handle = app.clone();
-    let settings = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
+    let settings = WebviewWindowBuilder::new(app, LABEL, ui::page(LABEL))
         .title(title())
-        .inner_size(720.0, 480.0)
+        .inner_size(720.0, 512.0)
+        // The page has our own title bar.
+        .decorations(false)
         .resizable(false)
         .minimizable(false)
         .maximizable(false)
@@ -75,7 +77,7 @@ fn title() -> String {
 pub fn refresh(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else { return };
     let _ = window.set_title(&title());
-    let state = json!({
+    let settings = json!({
         "language": settings::language(app).unwrap_or("system".to_owned()),
         "theme": settings::theme(app).map_or("system".to_owned(), |theme| theme.to_string()),
         "autostart": settings::autostart(),
@@ -86,7 +88,7 @@ pub fn refresh(app: &AppHandle) {
         "version": app.package_info().version.to_string(),
         "tauri": tauri::VERSION,
     });
-    if let Err(e) = window.eval(format!("{} render({state})", lang::script())) {
+    if let Err(e) = ui::set_state(window.as_ref(), lang::state()).and_then(|()| ui::set_state(window.as_ref(), json!({ "settings": settings }))) {
         eprintln!("cannot show the settings: {e}");
     }
 }

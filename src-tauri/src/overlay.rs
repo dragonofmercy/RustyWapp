@@ -1,9 +1,9 @@
 //! Small window above the clock for the updates. Its page is local and has no access to the app: its links are caught here.
 
-use crate::lang::{t, t_with};
-use crate::updates;
+use crate::lang::{self, t_with};
+use crate::{ui, updates};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewWindowBuilder};
 
 pub const LABEL: &str = "overlay";
 /// Logical size, with the 12 px the page keeps around the box for its shadow.
@@ -24,7 +24,9 @@ impl Message<'_> {
             Message::Downloading(percent) => (t_with("update_downloading", percent), Some(percent), false, false),
             Message::Info(text) => (text.to_string(), None, false, true),
         };
-        json!({ "text": text, "progress": progress, "actions": actions, "closes": closes, "later": t("later"), "install": t("install") })
+        let mut state = lang::state();
+        state["overlay"] = json!({ "text": text, "progress": progress, "actions": actions, "closes": closes });
+        state
     }
 }
 
@@ -32,17 +34,17 @@ impl Message<'_> {
 pub fn show(app: &AppHandle, message: Message) {
     let state = message.state();
     let shown = match app.get_webview_window(LABEL) {
-        Some(window) => window.eval(format!("render({state})")),
-        None => build(app, &state),
+        Some(window) => ui::set_state(window.as_ref(), state),
+        None => build(app, state),
     };
     if let Err(e) = shown {
         eprintln!("cannot show the overlay: {e}");
     }
 }
 
-fn build(app: &AppHandle, state: &Value) -> tauri::Result<()> {
+fn build(app: &AppHandle, state: Value) -> tauri::Result<()> {
     let handle = app.clone();
-    let mut builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
+    let mut builder = WebviewWindowBuilder::new(app, LABEL, ui::page(LABEL))
         .title("RustyWapp update")
         .inner_size(SIZE.0, SIZE.1)
         .decorations(false)
