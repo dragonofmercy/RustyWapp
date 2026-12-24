@@ -23,7 +23,7 @@ RustyWapp is an unofficial app. It is not affiliated with, endorsed by or suppor
 ## Features
 
 - **Windows notifications** - new messages show as native notifications. Click one to open its conversation.
-- **Tray icon** - closing the window keeps RustyWapp running. Left-click the icon to open it, right-click for the menu.
+- **Tray icon** - closing the window keeps RustyWapp running, unless you turn off **Minimize to tray** in the settings. Left-click the icon to open it, right-click for the menu.
 - **Start with Windows** (optional) - RustyWapp starts when you log on.
 - **Open minimized** (optional) - RustyWapp starts in the tray, without showing its window.
 - **Downloads** - choose where to save each file.

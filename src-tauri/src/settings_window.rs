@@ -31,6 +31,7 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
             match url.path() {
                 "/autostart" => settings::toggle_autostart(&handle),
                 "/minimized" => settings::toggle_start_minimized(&handle),
+                "/tray" => settings::toggle_close_to_tray(&handle),
                 "/theme-system" => set_theme(&handle, None),
                 "/theme-light" => set_theme(&handle, Some(Theme::Light)),
                 "/theme-dark" => set_theme(&handle, Some(Theme::Dark)),
@@ -71,6 +72,7 @@ pub fn refresh(app: &AppHandle) {
         // Not in debug builds: it would register the debug exe over the installed one.
         "canAutostart": !cfg!(debug_assertions),
         "minimized": settings::start_minimized(app),
+        "tray": settings::close_to_tray(app),
         "version": app.package_info().version.to_string(),
         "tauri": tauri::VERSION,
     });

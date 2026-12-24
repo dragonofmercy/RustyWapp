@@ -57,10 +57,14 @@ fn main() {
                 return;
             }
             match event {
-                // Hidden, not destroyed: the page keeps receiving messages. "Quit" in the tray exits.
+                // Hidden, not destroyed: the page keeps receiving messages.
                 WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
-                    let _ = window.hide();
+                    if settings::close_to_tray(window.app_handle()) {
+                        let _ = window.hide();
+                    } else {
+                        window.app_handle().exit(0);
+                    }
                 }
                 WindowEvent::Focused(false) => {}
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => return titlebar::layout(window),

@@ -25,24 +25,37 @@ fn set_autostart(on: bool) -> Result<()> {
     Ok(if on { launch.enable() } else { launch.disable() }?)
 }
 
-/// The option is on when this empty file exists.
-fn minimized_marker(app: &AppHandle) -> Result<PathBuf> {
-    Ok(app.path().app_config_dir()?.join("start-minimized"))
+/// Empty files: what they name is on when they exist.
+const START_MINIMIZED: &str = "start-minimized";
+/// The option is the opposite, on by default.
+const QUIT_ON_CLOSE: &str = "quit-on-close";
+
+fn marker(app: &AppHandle, name: &str) -> Result<PathBuf> {
+    Ok(app.path().app_config_dir()?.join(name))
+}
+
+fn is_marked(app: &AppHandle, name: &str) -> bool {
+    marker(app, name).is_ok_and(|p| p.exists())
+}
+
+fn toggle_marker(app: &AppHandle, name: &str) -> Result<()> {
+    let marker = marker(app, name)?;
+    if marker.exists() {
+        std::fs::remove_file(marker)?;
+    } else {
+        std::fs::create_dir_all(marker.parent().ok_or("no config dir")?)?;
+        std::fs::write(marker, "")?;
+    }
+    Ok(())
 }
 
 pub fn start_minimized(app: &AppHandle) -> bool {
-    minimized_marker(app).is_ok_and(|p| p.exists())
+    is_marked(app, START_MINIMIZED)
 }
 
-fn set_start_minimized(app: &AppHandle, on: bool) -> Result<()> {
-    let marker = minimized_marker(app)?;
-    if on {
-        std::fs::create_dir_all(marker.parent().ok_or("no config dir")?)?;
-        std::fs::write(marker, "")?;
-    } else if marker.exists() {
-        std::fs::remove_file(marker)?;
-    }
-    Ok(())
+/// Whether closing the window leaves the app running in the tray.
+pub fn close_to_tray(app: &AppHandle) -> bool {
+    !is_marked(app, QUIT_ON_CLOSE)
 }
 
 /// Holds "dark" or "light". Without it, the app follows Windows.
@@ -86,8 +99,15 @@ pub fn toggle_autostart(app: &AppHandle) {
 }
 
 pub fn toggle_start_minimized(app: &AppHandle) {
-    if let Err(e) = set_start_minimized(app, !start_minimized(app)) {
+    if let Err(e) = toggle_marker(app, START_MINIMIZED) {
         eprintln!("cannot change start minimized: {e}");
+    }
+    show_state(app);
+}
+
+pub fn toggle_close_to_tray(app: &AppHandle) {
+    if let Err(e) = toggle_marker(app, QUIT_ON_CLOSE) {
+        eprintln!("cannot change close to tray: {e}");
     }
     show_state(app);
 }

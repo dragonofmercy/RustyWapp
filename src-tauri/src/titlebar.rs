@@ -55,7 +55,7 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
         "minimize" => return window.minimize(),
         "maximize" if window.is_maximized()? => window.unmaximize()?,
         "maximize" => window.maximize()?,
-        // Hides it: main.rs handles the event.
+        // Hides it or quits: main.rs handles the event.
         _ => return window.close(),
     }
     // The click gave the keyboard to the title bar.
