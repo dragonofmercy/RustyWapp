@@ -1,7 +1,7 @@
 //! Updates from the GitHub releases. Nothing is installed without a click.
 
 use crate::overlay::{self, Message};
-use crate::{notify, tray};
+use crate::{notify, titlebar, tray};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -33,6 +33,13 @@ pub fn start(app: &AppHandle) {
     });
 }
 
+/// Version of the update found, if any.
+pub fn available(app: &AppHandle) -> Option<String> {
+    // The title bar can ask before start().
+    let updates = app.try_state::<Updates>()?;
+    updates.available.lock().unwrap().as_ref().map(|update| update.version.clone())
+}
+
 /// From the tray: always answers.
 pub fn check_now(app: &AppHandle) {
     let app = app.clone();
@@ -53,10 +60,10 @@ async fn check(app: &AppHandle, manual: bool) {
             // The download would inherit the short timeout of the check.
             update.timeout = Some(DOWNLOAD_TIMEOUT);
             let version = update.version.clone();
-            let known = updates.available.lock().unwrap().replace(update).is_some_and(|old| old.version == version);
+            *updates.available.lock().unwrap() = Some(update);
             tray::offer_update(app, &version);
-            // Announced once: the tray keeps the offer.
-            if manual || !known {
+            titlebar::show_update(app);
+            if manual {
                 overlay::show(app, Message::Available(&version));
             }
         }
@@ -82,7 +89,7 @@ pub fn install(app: &AppHandle) {
     async_runtime::spawn(async move {
         if let Err(e) = download_and_install(&app, &update).await {
             eprintln!("cannot install the update: {e}");
-            overlay::show(&app, Message::Info("The update failed. Try again from the tray icon."));
+            overlay::show(&app, Message::Info("The update failed. Please try again."));
         }
         app.state::<Updates>().installing.store(false, Ordering::SeqCst);
     });

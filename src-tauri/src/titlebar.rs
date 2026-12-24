@@ -1,6 +1,6 @@
 //! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
 
-use crate::settings;
+use crate::{about, settings, updates};
 use tauri::webview::{PageLoadEvent, WebviewBuilder};
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Rect, Theme, WebviewUrl, Window};
 
@@ -14,7 +14,7 @@ pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Re
     let bar = WebviewBuilder::new(LABEL, WebviewUrl::App("titlebar.html".into()))
         .on_navigation(move |url| {
             let action = url.path().trim_start_matches('/');
-            if !matches!(action, "reload" | "theme" | "minimize" | "maximize" | "close") {
+            if !matches!(action, "update" | "reload" | "theme" | "about" | "minimize" | "maximize" | "close") {
                 return true;
             }
             // On another thread: this is an event of a webview of the same window.
@@ -29,6 +29,7 @@ pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Re
         .on_page_load(|webview, page| {
             if page.event() == PageLoadEvent::Finished {
                 layout(&webview.window());
+                show_update(webview.app_handle());
             }
         });
     // Placeholder bounds: layout() sets the real ones.
@@ -44,6 +45,8 @@ pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Re
 fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
     let (Some(window), Some(whatsapp)) = (app.get_window("main"), app.get_webview("main")) else { return Ok(()) };
     match action {
+        "update" => updates::install(app),
+        "about" => return about::show(app),
         "reload" => whatsapp.reload()?,
         "theme" => {
             let theme = if window.theme()? == Theme::Dark { Theme::Light } else { Theme::Dark };
@@ -61,6 +64,15 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
     }
     // The click gave the keyboard to the title bar.
     whatsapp.set_focus()
+}
+
+/// Shows the update button once an update is found.
+pub fn show_update(app: &AppHandle) {
+    let (Some(version), Some(bar)) = (updates::available(app), app.get_webview(LABEL)) else { return };
+    // Before the page is loaded, does nothing: the end of the load calls this again.
+    if let Err(e) = bar.eval(format!("window.setUpdate?.({})", serde_json::Value::from(version))) {
+        eprintln!("cannot show the update button: {e}");
+    }
 }
 
 /// Title bar at the top, WhatsApp below. To call each time the window changes size or scale.
