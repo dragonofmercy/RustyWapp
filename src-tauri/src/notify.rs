@@ -1,11 +1,11 @@
 //! Shows the page's web notifications as Windows toasts and reports clicks back to the page, which opens the conversation.
-//! Also asks where to save each download and announces its end: WebView2 shows nothing by itself.
+//! Also asks where to save each download and reports the ones that fail: WebView2 shows nothing by itself.
 
 use crate::tray;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
-use tauri::{AppHandle, Manager, Url, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{DownloadStartingEventHandler, NotificationCloseRequestedEventHandler, NotificationReceivedEventHandler, SetPermissionStateCompletedHandler, StateChangedEventHandler, take_pwstr};
 use windows::Data::Xml::Dom::XmlDocument;
@@ -184,9 +184,9 @@ unsafe fn start_download(app: &AppHandle, args: &ICoreWebView2DownloadStartingEv
     let aumid = app.config().identifier.clone();
     let changed = StateChangedEventHandler::create(Box::new(move |download, _| {
         if let Some(download) = download
-            && let Err(e) = unsafe { announce_download(&aumid, &download) }
+            && let Err(e) = unsafe { report_failure(&aumid, &download) }
         {
-            eprintln!("cannot announce download: {e}");
+            eprintln!("cannot report the failed download: {e}");
         }
         Ok(())
     }));
@@ -196,7 +196,7 @@ unsafe fn start_download(app: &AppHandle, args: &ICoreWebView2DownloadStartingEv
     }
 }
 
-unsafe fn announce_download(aumid: &str, download: &ICoreWebView2DownloadOperation) -> Result<()> {
+unsafe fn report_failure(aumid: &str, download: &ICoreWebView2DownloadOperation) -> Result<()> {
     let (mut state, mut reason, mut path) = (COREWEBVIEW2_DOWNLOAD_STATE::default(), COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON::default(), PWSTR::null());
     unsafe {
         download.State(&mut state)?;
@@ -204,13 +204,12 @@ unsafe fn announce_download(aumid: &str, download: &ICoreWebView2DownloadOperati
         download.ResultFilePath(&mut path)?;
     }
     let path = take_pwstr(path);
-    let title = match state {
-        COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => "Téléchargement terminé",
-        COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED if reason != COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED => "Échec du téléchargement",
-        _ => return Ok(()),
-    };
+    if state != COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED || reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED {
+        return Ok(());
+    }
+    let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy();
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(download_xml(title, Path::new(&path))))?;
+    doc.LoadXml(&HSTRING::from(toast_xml("Échec du téléchargement", &name, false)))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(aumid))?.Show(&toast)
 }
@@ -236,7 +235,7 @@ pub fn clear(aumid: &str) {
 /// Message text comes from other people: escaped, and stripped of the control characters XML forbids.
 fn escape(text: &str) -> String {
     let text: String = text.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect();
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 fn toast_xml(title: &str, body: &str, silent: bool) -> String {
@@ -244,17 +243,6 @@ fn toast_xml(title: &str, body: &str, silent: bool) -> String {
         "<toast><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text></binding></visual><audio silent=\"{silent}\"/></toast>",
         escape(title),
         escape(body)
-    )
-}
-
-/// A click opens the folder, never the file: it comes from someone else and may be a program.
-fn download_xml(title: &str, path: &Path) -> String {
-    let folder = path.parent().and_then(|dir| Url::from_directory_path(dir).ok()).map(String::from).unwrap_or_default();
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    format!(
-        "<toast activationType=\"protocol\" launch=\"{}\"><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{}</text></binding></visual></toast>",
-        escape(&folder),
-        escape(&name)
     )
 }
 
@@ -271,14 +259,5 @@ mod tests {
         assert_eq!(texts.Item(0).unwrap().InnerText().unwrap(), "Alice & <Bob>");
         assert_eq!(texts.Item(1).unwrap().InnerText().unwrap(), "</text><actions/> \"ok\" 👍\nline 2");
         assert_eq!(doc.GetElementsByTagName(&HSTRING::from("actions")).unwrap().Length().unwrap(), 0);
-    }
-
-    #[test]
-    fn download_toast_opens_the_folder() {
-        let doc = XmlDocument::new().unwrap();
-        doc.LoadXml(&HSTRING::from(download_xml("Done", Path::new(r"C:\Temp\A & B\tom & zoé.exe")))).unwrap();
-        let toast = doc.DocumentElement().unwrap();
-        assert_eq!(toast.GetAttribute(&HSTRING::from("launch")).unwrap(), "file:///C:/Temp/A%20&%20B/");
-        assert_eq!(doc.GetElementsByTagName(&HSTRING::from("text")).unwrap().Item(1).unwrap().InnerText().unwrap(), "tom & zoé.exe");
     }
 }
