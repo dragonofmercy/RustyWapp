@@ -33,7 +33,12 @@ thread_local! {
 
 pub fn attach(webview: &Webview) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let app = webview.app_handle().clone();
-    register_aumid(&app)?;
+    // Without it, Windows may show no toast, but WhatsApp still works.
+    if let Err(e) = register_aumid(&app) {
+        eprintln!("cannot register the notifications: {e}");
+    }
+    // Toasts of a session that did not exit normally: nothing answers their clicks any more.
+    clear(&app.config().identifier);
     webview.with_webview(move |webview| {
         if let Err(e) = unsafe { listen(app, &webview.controller()) } {
             eprintln!("cannot listen to web notifications: {e}");
@@ -103,9 +108,7 @@ unsafe fn show(app: &AppHandle, web: ICoreWebView2Notification) -> Result<()> {
     }
     let id = next_id();
 
-    let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(toast_xml(&title, &take_pwstr(body), silent.as_bool())))?;
-    let toast = ToastNotification::CreateToastNotification(&doc)?;
+    let toast = toast(&title, &take_pwstr(body), silent.as_bool())?;
     // Toast events come on another thread.
     let handle = app.clone();
     toast.Activated(&TypedEventHandler::new(move |_, _| {
@@ -226,9 +229,7 @@ unsafe fn report_failure(aumid: &str, download: &ICoreWebView2DownloadOperation)
         return Ok(());
     }
     let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy();
-    let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(toast_xml(lang::t("download_failed"), &name, false)))?;
-    let toast = ToastNotification::CreateToastNotification(&doc)?;
+    let toast = toast(lang::t("download_failed"), &name, false)?;
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(aumid))?.Show(&toast)
 }
 
@@ -243,6 +244,12 @@ fn close(id: u32) {
     }
 }
 
+/// When the page is reloaded: the new one knows nothing of the notifications of the old one.
+pub fn close_all() {
+    let ids: Vec<u32> = SHOWN.with_borrow(|s| s.keys().copied().collect());
+    ids.into_iter().for_each(close);
+}
+
 /// On exit: a toast left in the notification center could no longer open its conversation.
 pub fn clear(aumid: &str) {
     if let Err(e) = ToastNotificationManager::History().and_then(|h| h.ClearWithId(&HSTRING::from(aumid))) {
@@ -254,6 +261,12 @@ pub fn clear(aumid: &str) {
 fn escape(text: &str) -> String {
     let text: String = text.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect();
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+fn toast(title: &str, body: &str, silent: bool) -> Result<ToastNotification> {
+    let doc = XmlDocument::new()?;
+    doc.LoadXml(&HSTRING::from(toast_xml(title, body, silent)))?;
+    ToastNotification::CreateToastNotification(&doc)
 }
 
 fn toast_xml(title: &str, body: &str, silent: bool) -> String {

@@ -16,7 +16,7 @@ watch(
 <template>
     <!-- The margin is for the shadow: the window itself is transparent. -->
     <div class="h-full p-3">
-        <main class="flex h-full flex-col justify-center gap-3 rounded-[10px] border border-line bg-raised px-5 shadow-[0_2px_10px_rgb(0_0_0/30%)]">
+        <main class="flex h-full flex-col justify-center gap-3 rounded-[10px] border border-line bg-bg dark:bg-panel px-5 shadow-[0_2px_10px_rgb(0_0_0/30%)]">
             <span role="status">{{ state.overlay.text }}</span>
             <progress v-if="state.overlay.progress !== null" max="100" :value="state.overlay.progress" class="w-full accent-accent"></progress>
             <div v-if="state.overlay.actions" class="flex justify-end gap-2">

@@ -1,4 +1,4 @@
-//! Our own title bar: a second webview, with a local page, above the WhatsApp one. Its buttons are links caught here.
+//! Our own title bar: a second webview, with a local page, above the WhatsApp one. `run` does what its buttons ask.
 
 use crate::{lang, settings, settings_window, ui, updates};
 use serde_json::json;
@@ -11,29 +11,12 @@ const HEIGHT: f64 = 32.0;
 
 /// Puts the title bar and `whatsapp` in the undecorated `window`.
 pub fn build(window: &Window, whatsapp: WebviewBuilder<tauri::Wry>) -> tauri::Result<tauri::Webview> {
-    let app = window.app_handle().clone();
-    let bar = WebviewBuilder::new(LABEL, ui::page(LABEL))
-        .on_navigation(move |url| {
-            let action = url.path().trim_start_matches('/');
-            if !matches!(action, "update" | "reload" | "theme" | "settings" | "minimize" | "maximize" | "close") {
-                return true;
-            }
-            // On another thread: this is an event of a webview of the same window.
-            let (app, action) = (app.clone(), action.to_owned());
-            std::thread::spawn(move || {
-                if let Err(e) = run(&app, &action) {
-                    eprintln!("title bar: {action} failed: {e}");
-                }
-            });
-            false
-        })
-        .on_page_load(|webview, page| {
-            if page.event() == PageLoadEvent::Finished {
-                layout(&webview.window());
-                translate(webview.app_handle());
-                show_update(webview.app_handle());
-            }
-        });
+    let bar = WebviewBuilder::new(LABEL, ui::page(LABEL)).on_navigation(ui::on_action(window.app_handle(), run)).on_page_load(|webview, page| {
+        if page.event() == PageLoadEvent::Finished {
+            layout(&webview.window());
+            refresh(webview.app_handle());
+        }
+    });
     // Placeholder bounds: layout() sets the real ones.
     let (origin, size) = (LogicalPosition::new(0.0, 0.0), LogicalSize::new(100.0, HEIGHT));
     window.add_child(bar, origin, size)?;
@@ -54,28 +37,28 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
             let theme = if window.theme()? == Theme::Dark { Theme::Light } else { Theme::Dark };
             settings::set_theme(app, Some(theme));
         }
-        "minimize" => return window.minimize(),
+        "minimize" => {
+            // Before: the restored window gives the keyboard back to the last webview that had it.
+            whatsapp.set_focus()?;
+            return window.minimize();
+        }
         "maximize" if window.is_maximized()? => window.unmaximize()?,
         "maximize" => window.maximize()?,
         // Hides it or quits: main.rs handles the event.
-        _ => return window.close(),
+        "close" => return window.close(),
+        _ => return Ok(()),
     }
     // The click gave the keyboard to the title bar.
     whatsapp.set_focus()
 }
 
-pub fn translate(app: &AppHandle) {
+/// Sends the texts, and shows the update button once an update is found.
+pub fn refresh(app: &AppHandle) {
     let Some(bar) = app.get_webview(LABEL) else { return };
-    if let Err(e) = ui::set_state(&bar, lang::state()) {
-        eprintln!("cannot translate the title bar: {e}");
-    }
-}
-
-/// Shows the update button once an update is found.
-pub fn show_update(app: &AppHandle) {
-    let Some(bar) = app.get_webview(LABEL).filter(|_| updates::available(app).is_some()) else { return };
-    if let Err(e) = ui::set_state(&bar, json!({ "titlebar": { "update": true } })) {
-        eprintln!("cannot show the update button: {e}");
+    let mut state = lang::state();
+    state["titlebar"] = json!({ "update": updates::available(app).is_some() });
+    if let Err(e) = ui::set_state(&bar, state) {
+        eprintln!("cannot refresh the title bar: {e}");
     }
 }
 

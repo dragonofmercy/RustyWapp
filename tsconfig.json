@@ -2,10 +2,7 @@
   "extends": "@vue/tsconfig/tsconfig.dom.json",
   "compilerOptions": {
     "target": "es2023",
-    "module": "esnext",
-    "types": ["vite/client"],
-    "resolveJsonModule": true,
-    "noEmit": true
+    "types": ["vite/client"]
   },
   "include": ["src-ui/**/*.ts", "src-ui/**/*.vue"]
 }

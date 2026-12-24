@@ -18,7 +18,6 @@ type Partials = { [K in keyof State]?: State[K] extends string ? State[K] : Part
 declare global {
     interface Window {
         setState: (changes: Partials) => void;
-        initialState?: Partials;
     }
 }
 
@@ -30,7 +29,6 @@ window.setState = ({ locale, texts, titlebar, settings, overlay }) => {
     // Replaced even when equal: the same message again must restart the closing timer.
     if (overlay) state.overlay = { ...state.overlay, ...overlay };
 };
-if (window.initialState) window.setState(window.initialState);
 
 watchEffect(() => (document.documentElement.lang = state.locale));
 

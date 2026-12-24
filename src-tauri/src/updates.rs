@@ -12,6 +12,8 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+/// Started with Windows, the app often runs before the network.
+const RETRY_EVERY: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Default)]
 struct Updates {
@@ -25,8 +27,8 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         loop {
-            async_runtime::block_on(check(&app, false));
-            std::thread::sleep(CHECK_EVERY);
+            let reached = async_runtime::block_on(check(&app, false));
+            std::thread::sleep(if reached { CHECK_EVERY } else { RETRY_EVERY });
         }
     });
 }
@@ -44,15 +46,17 @@ pub fn check_now(app: &AppHandle) {
     async_runtime::spawn(async move { check(&app, true).await });
 }
 
-async fn check(app: &AppHandle, manual: bool) {
+/// Returns whether the server answered.
+async fn check(app: &AppHandle, manual: bool) -> bool {
     let updates = app.state::<Updates>();
     if updates.installing.load(Ordering::SeqCst) {
-        return;
+        return true;
     }
     let found = match app.updater_builder().timeout(CHECK_TIMEOUT).build() {
         Ok(updater) => updater.check().await,
         Err(e) => Err(e),
     };
+    let reached = found.is_ok();
     match found {
         Ok(Some(mut update)) => {
             // The download would inherit the short timeout of the check.
@@ -61,7 +65,7 @@ async fn check(app: &AppHandle, manual: bool) {
             eprintln!("update found: {version}");
             *updates.available.lock().unwrap() = Some(update);
             tray::refresh(app);
-            titlebar::show_update(app);
+            titlebar::refresh(app);
             if manual {
                 overlay::show(app, Message::Available(&version));
             }
@@ -75,6 +79,7 @@ async fn check(app: &AppHandle, manual: bool) {
         }
         Ok(None) => {}
     }
+    reached
 }
 
 /// Downloads, checks the signature, then leaves the app to the installer, which starts it again.

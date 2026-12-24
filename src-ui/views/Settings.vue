@@ -29,7 +29,7 @@ addEventListener("keydown", (e) => {
                 <template v-for="{ id, icon } in pages" :key="id">
                     <hr v-if="id === 'about'" class="my-2 border-line" />
                     <button :aria-current="page === id ? 'page' : undefined" class="flex items-center gap-2.5 rounded-[5px] px-2.5 py-[7px] text-left" :class="page === id ? 'bg-active font-semibold' : 'hover:bg-hover'" @click="page = id">
-                        <component :is="icon" :size="16" :stroke-width="1.75" />{{ t(id) }}
+                        <component :is="icon" />{{ t(id) }}
                     </button>
                 </template>
             </nav>
@@ -62,8 +62,8 @@ addEventListener("keydown", (e) => {
                         <Row :icon="Scale" :title="t('license')" hint="MIT" />
                     </Card>
                     <div class="mt-4 flex gap-5 text-link">
-                        <button role="link" class="flex items-center gap-1.5 hover:underline" @click="go('github')">GitHub<ExternalLink :size="14" /></button>
-                        <button role="link" class="flex items-center gap-1.5 hover:underline" @click="go('releases')">{{ t("release_notes") }}<ExternalLink :size="14" /></button>
+                        <button role="link" class="flex items-center gap-1.5 hover:underline" @click="go('github')">GitHub<ExternalLink :size="14" :stroke-width="2" /></button>
+                        <button role="link" class="flex items-center gap-1.5 hover:underline" @click="go('releases')">{{ t("release_notes") }}<ExternalLink :size="14" :stroke-width="2" /></button>
                     </div>
                     <h2 class="mt-5 mb-2 text-[13px] font-semibold text-muted">{{ t("components") }}</h2>
                     <Card>

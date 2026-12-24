@@ -12,7 +12,7 @@ mod tray;
 mod ui;
 mod updates;
 
-use tauri::webview::{NewWindowResponse, WebviewBuilder};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::window::WindowBuilder;
 use tauri::{Manager, Url, WindowEvent};
 
@@ -22,6 +22,12 @@ fn is_external(url: &Url) -> bool {
         "http" | "https" => url.host_str() != Some("web.whatsapp.com"),
         "mailto" => true,
         _ => false,
+    }
+}
+
+fn open_link(url: &str) {
+    if let Err(e) = open::that_detached(url) {
+        eprintln!("cannot open link: {e}");
     }
 }
 
@@ -39,15 +45,27 @@ fn main() {
             let config = &app.config().app.windows[0];
             let window = WindowBuilder::from_config(handle, config)?.build()?;
             placement::restore(&window);
-            let whatsapp = WebviewBuilder::from_config(config).on_new_window(|url, _| {
-                if !is_external(&url) {
-                    return NewWindowResponse::Allow;
-                }
-                if let Err(e) = open::that_detached(url.as_str()) {
-                    eprintln!("cannot open link: {e}");
-                }
-                NewWindowResponse::Deny
-            });
+            let whatsapp = WebviewBuilder::from_config(config)
+                .on_new_window(|url, _| {
+                    if !is_external(&url) {
+                        return NewWindowResponse::Allow;
+                    }
+                    open_link(url.as_str());
+                    NewWindowResponse::Deny
+                })
+                // There is no way back to WhatsApp from another site.
+                .on_navigation(|url| {
+                    if is_external(url) {
+                        open_link(url.as_str());
+                        return false;
+                    }
+                    true
+                })
+                .on_page_load(|_, page| {
+                    if page.event() == PageLoadEvent::Started {
+                        notify::close_all();
+                    }
+                });
             notify::attach(&titlebar::build(&window, whatsapp)?)?;
             if !settings::start_minimized(handle) {
                 tray::show_window(handle);

@@ -4,13 +4,10 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-/// "Install update X" is only in the menu once an update is found.
-struct UpdateOffer {
-    menu: Menu<Wry>,
-    item: MenuItem<Wry>,
-}
-
 struct Items {
+    menu: Menu<Wry>,
+    /// Only in the menu once an update is found.
+    install: MenuItem<Wry>,
     open: MenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
     minimized: CheckMenuItem<Wry>,
@@ -20,16 +17,22 @@ struct Items {
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "", true, None::<&str>)?;
-    // Disabled in debug builds: it would register the debug exe over the installed one.
-    let autostart = CheckMenuItem::with_id(app, "autostart", "", !cfg!(debug_assertions), false, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(app, "autostart", "", settings::CAN_AUTOSTART, false, None::<&str>)?;
     let minimized = CheckMenuItem::with_id(app, "minimized", "", true, false, None::<&str>)?;
     let check = MenuItem::with_id(app, "check-updates", "", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &autostart, &minimized, &check, &PredefinedMenuItem::separator(app)?, &quit])?;
 
-    let item = MenuItem::with_id(app, "install-update", "", true, None::<&str>)?;
-    app.manage(UpdateOffer { menu: menu.clone(), item });
-    app.manage(Items { open, autostart, minimized, check, quit });
+    let install = MenuItem::with_id(app, "install-update", "", true, None::<&str>)?;
+    app.manage(Items {
+        menu: menu.clone(),
+        install,
+        open,
+        autostart,
+        minimized,
+        check,
+        quit,
+    });
     refresh(app);
 
     TrayIconBuilder::new()
@@ -71,10 +74,9 @@ pub fn refresh(app: &AppHandle) {
     let _ = items.check.set_text(t("check_updates"));
     let _ = items.quit.set_text(t("quit"));
     if let Some(version) = updates::available(app) {
-        let offer = app.state::<UpdateOffer>();
-        let _ = offer.item.set_text(t_with("install_update", version));
-        if offer.menu.get("install-update").is_none() {
-            let _ = offer.menu.prepend(&offer.item);
+        let _ = items.install.set_text(t_with("install_update", version));
+        if items.menu.get("install-update").is_none() {
+            let _ = items.menu.prepend(&items.install);
         }
     }
 }

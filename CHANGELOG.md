@@ -10,6 +10,10 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 - In English and in French: follows Windows, or choose the language in the settings
 - Option to limit notifications: after one, the next ones from the same conversation are muted for 5 to 60 minutes
 - Option to quit RustyWapp when its window is closed, instead of keeping it in the tray
+- Fixed: links that replaced WhatsApp in the window now open in the default browser
+- Fixed: the check for updates is tried again when the network is not ready at startup
+- Fixed: old notifications that did nothing when clicked are removed at startup and on reload
+- Fixed: the window could reopen maximized when it was not
 
 ## [0.1.0] - 2026-12-24
 
