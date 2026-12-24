@@ -9,10 +9,10 @@ use windows::Win32::UI::WindowsAndMessaging::{GetWindowPlacement, SW_HIDE, SW_SH
 type Saved = (i32, i32, i32, i32, bool);
 
 /// Logical pixels.
-const MIN_SIZE: (f64, f64) = (1600.0, 900.0);
+const MIN_SIZE: (f64, f64) = (1000.0, 700.0);
 const FILE: &str = "window-placement.json";
 
-/// At most the smallest screen: the window must fit in all of them, e.g. a laptop at 150% is only 1280 wide.
+/// At most the smallest screen: the window must fit in all of them, e.g. a 1366x768 laptop at 125% is only 614 high.
 /// To call before `restore`: it would undo the maximized state.
 pub fn set_min_size(window: &Window) -> tauri::Result<()> {
     let screens = window.available_monitors()?.into_iter().map(|monitor| monitor.work_area().size.to_logical(monitor.scale_factor()));
@@ -86,8 +86,8 @@ mod tests {
     #[test]
     fn min_size_fits_every_screen() {
         let size = |screens: &[(f64, f64)]| min_size(screens.iter().map(|&screen| screen.into()));
-        assert_eq!(size(&[(3840.0, 1552.0), (1920.0, 1152.0)]), LogicalSize::new(1600.0, 900.0));
-        assert_eq!(size(&[(3840.0, 1552.0), (1280.0, 680.0)]), LogicalSize::new(1280.0, 680.0));
+        assert_eq!(size(&[(3840.0, 1552.0), (1920.0, 1152.0)]), LogicalSize::new(1000.0, 700.0));
+        assert_eq!(size(&[(3840.0, 1552.0), (1280.0, 680.0)]), LogicalSize::new(1000.0, 680.0));
     }
 
     #[test]

@@ -11,7 +11,7 @@ All notable changes to RustyWapp are listed here. The format follows [Keep a Cha
 - Option to zoom WhatsApp, from 75% to 200%
 - Option to limit notifications: after one, the next ones from the same conversation are muted for 5 to 60 minutes
 - Option to quit RustyWapp when its window is closed, instead of keeping it in the tray
-- The window is at least 1600x900, or the size of the smallest screen
+- The window opens at 1600x900 the first time, and is at least 1000x700 (less on a smaller screen)
 - Uses about half the RAM while its window is closed in the tray
 - Fixed: links that replaced WhatsApp in the window now open in the default browser
 - Fixed: the check for updates is tried again when the network is not ready at startup
