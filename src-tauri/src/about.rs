@@ -1,9 +1,9 @@
-//! "About" window. Its page is local and has no access to the app: its buttons are links caught here.
+//! "About" window, modal: the main window is disabled while it is open. Its page is local and has no access to the app: its buttons are links caught here.
 
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
-const LABEL: &str = "about";
+pub const LABEL: &str = "about";
 const REPOSITORY: &str = "https://github.com/dragonofmercy/RustyWapp";
 
 /// Never call it on the main thread: building a window there can deadlock.
@@ -39,14 +39,31 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
         })
         .on_page_load(|window, page| {
             if page.event() == PageLoadEvent::Finished {
+                // Only now: a page that fails to load must not leave the app locked.
+                enable_main(window.app_handle(), false);
                 let _ = window.show();
                 let _ = window.set_focus();
             }
         })
         .build()?;
+    let handle = app.clone();
+    about.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { .. } = event {
+            enable_main(&handle, true);
+        }
+    });
     let (origin, outer, size) = (main.outer_position()?, main.outer_size()?, about.outer_size()?);
     let center = |start: i32, outer: u32, size: u32| start + (outer as i32 - size as i32) / 2;
     about.set_position(PhysicalPosition::new(center(origin.x, outer.width, size.width), center(origin.y, outer.height, size.height)))
+}
+
+/// To enable before the "About" window goes away: Windows would give the focus to another app instead of a disabled window.
+fn enable_main(app: &AppHandle, on: bool) {
+    if let Some(main) = app.get_window("main")
+        && let Err(e) = main.set_enabled(on)
+    {
+        eprintln!("cannot enable or disable the window: {e}");
+    }
 }
 
 /// On another thread: it is called from an event of the webview it destroys.
@@ -54,6 +71,7 @@ fn close(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         if let Some(window) = app.get_webview_window(LABEL) {
+            enable_main(&app, true);
             let _ = window.destroy();
         }
     });

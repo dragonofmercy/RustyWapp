@@ -1,4 +1,4 @@
-use crate::{settings, updates};
+use crate::{about, settings, updates};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
@@ -72,6 +72,11 @@ pub fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
+        // The main window is disabled while "About" is open.
+        if let Some(about) = app.get_webview_window(about::LABEL) {
+            let _ = about.set_focus();
+            return;
+        }
         let _ = window.set_focus();
     }
     // Not the title bar: the user can type at once.
