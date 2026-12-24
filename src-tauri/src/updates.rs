@@ -30,11 +30,10 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// Version of the update found, if any.
-pub fn available(app: &AppHandle) -> Option<String> {
+/// Whether an update was found.
+pub fn available(app: &AppHandle) -> bool {
     // The title bar can ask before start().
-    let updates = app.try_state::<Updates>()?;
-    updates.available.lock().unwrap().as_ref().map(|update| update.version.clone())
+    app.try_state::<Updates>().is_some_and(|updates| updates.available.lock().unwrap().is_some())
 }
 
 /// From the tray: always answers.

@@ -68,9 +68,9 @@ fn run(app: &AppHandle, action: &str) -> tauri::Result<()> {
 
 /// Shows the update button once an update is found.
 pub fn show_update(app: &AppHandle) {
-    let (Some(version), Some(bar)) = (updates::available(app), app.get_webview(LABEL)) else { return };
+    let Some(bar) = app.get_webview(LABEL).filter(|_| updates::available(app)) else { return };
     // Before the page is loaded, does nothing: the end of the load calls this again.
-    if let Err(e) = bar.eval(format!("window.setUpdate?.({})", serde_json::Value::from(version))) {
+    if let Err(e) = bar.eval("window.showUpdate?.()") {
         eprintln!("cannot show the update button: {e}");
     }
 }
