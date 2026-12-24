@@ -7,6 +7,8 @@
 <p align="center">WhatsApp Web in its own lightweight window for Windows 10 and 11.</p>
 
 <p align="center">
+  <a href="https://github.com/dragonofmercy/RustyWapp/releases/latest"><img src="https://img.shields.io/github/v/release/dragonofmercy/RustyWapp?color=2563eb&label=version" alt="Version"></a>
+  <a href="https://github.com/dragonofmercy/RustyWapp/releases"><img src="https://img.shields.io/github/downloads/dragonofmercy/RustyWapp/total?color=f59e0b&label=downloads" alt="Downloads"></a>
   <a href="https://www.microsoft.com/windows"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D7" alt="Windows 10 and 11, x64"></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License: MIT"></a>
